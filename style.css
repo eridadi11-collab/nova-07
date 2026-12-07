@@ -36,3 +36,21 @@
 .workspace .pack-status{grid-area:status;font-size:13px;font-weight:700;padding:4px 8px;border-radius:7px;background:rgba(0,0,0,.18);white-space:nowrap}
 .workspace .pack-button:focus-visible{outline:3px solid #172b49;outline-offset:3px}
 .workspace .parent-button{margin-top:20px;background:#34445a}
+
+/* v0.7: PIN-protected package management */
+.admin .manage-list{display:grid;gap:10px;margin:12px 0 24px}
+.admin .manage-pack{border:1px solid #d6dfec;border-radius:14px;padding:12px;background:#f8faff}
+.admin .manage-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.admin .manage-heading strong{overflow-wrap:anywhere}
+.admin .manage-state{font-size:14px;font-weight:700;padding:5px 9px;border-radius:8px}
+.admin .state-done{color:#166534;background:#dcf5e4}
+.admin .state-new{color:#17468a;background:#e3edfc}
+.admin .manage-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+.admin .manage-actions button{font-size:15px;padding:9px 12px;margin:0}
+.admin .mark-done{flex:1;background:#187442}
+.admin .mark-new{flex:1;background:#245cb0}
+.admin .delete-pack{background:#b42318;color:white}
+.admin .admin-notice:empty{display:none}
+.admin .admin-notice{font-weight:600;color:#166534}
+.admin .admin-notice.bad{color:#b42318}
+.admin .manage-actions button:focus-visible{outline:3px solid #172b49;outline-offset:3px}
