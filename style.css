@@ -21,3 +21,18 @@
 .quiz.no-picture{grid-template-areas:"num clock" "prompt prompt" "options options" "feedback feedback" "controls controls";grid-template-rows:auto auto minmax(0,1fr) auto auto}.quiz.no-picture .picture{display:none}
 @media (orientation:landscape){.quiz:not(.no-picture){grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-areas:"num clock" "prompt prompt" "picture options" "feedback feedback" "controls controls";grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:14px}.quiz .option .raster{max-width:min(100%,240px)}}
 @media(max-height:460px) and (orientation:landscape){header{height:46px}.quiz{height:calc(100dvh - 46px);gap:4px;padding:4px 8px}.quiz .prompt,.quiz h1{font-size:16px}.quiz .feedback{font-size:13px;min-height:2em}.quiz .controls button{min-height:34px;padding:4px 9px}.quiz .option{padding-top:16px}.quiz .letter{font-size:13px}.quiz .grid{gap:4px}}
+
+/* v0.6: accessible completion states for the workspace. */
+.workspace .pack-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px;font-size:15px;font-weight:650}
+.workspace .pack-summary span{padding:6px 12px;border-radius:999px}
+.workspace .summary-done{background:#dcf5e4;color:#166534}
+.workspace .summary-new{background:#e3edfc;color:#17468a}
+.workspace .pack-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.workspace .pack-button{width:100%;margin:0;min-height:82px;border:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "meta status";align-items:center;gap:8px;text-align:left;padding:13px 15px;border-radius:13px;color:white}
+.workspace .pack-new{background:#245cb0}
+.workspace .pack-done{background:#187442}
+.workspace .pack-name{grid-area:name;font-size:clamp(16px,2.2vw,20px);font-weight:700;overflow-wrap:anywhere}
+.workspace .pack-meta{grid-area:meta;font-size:14px}
+.workspace .pack-status{grid-area:status;font-size:13px;font-weight:700;padding:4px 8px;border-radius:7px;background:rgba(0,0,0,.18);white-space:nowrap}
+.workspace .pack-button:focus-visible{outline:3px solid #172b49;outline-offset:3px}
+.workspace .parent-button{margin-top:20px;background:#34445a}
