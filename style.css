@@ -4,3 +4,20 @@
 .quiz .option svg{flex:1;min-width:0}.quiz .picture svg{display:block}
 
 #updateStatus{font-size:12px} header small{font-size:12px} #update{font-size:12px;padding:5px 8px}
+
+/* v0.5: adaptive question stage; each question sets its own option count. */
+.quiz{max-width:1280px;height:calc(100dvh - 65px);min-height:0;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"num clock" "prompt prompt" "picture picture" "options options" "feedback feedback" "controls controls";grid-template-rows:auto auto minmax(0,1.15fr) minmax(0,1fr) auto auto;gap:7px;padding:8px 12px;overflow:hidden}
+.quiz h1{grid-area:num;align-self:center}.quiz .clock{grid-area:clock;align-self:center}.quiz .prompt{grid-area:prompt;line-height:1.25}.quiz .picture{grid-area:picture;align-items:center;min-width:0;overflow:hidden}.quiz .grid{grid-area:options;min-width:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px}
+.quiz .cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}.quiz .cols-6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quiz .option{position:relative;display:flex;align-items:center;justify-content:center;padding:20px 5px 5px;min-width:0;min-height:0;border-width:2px;overflow:hidden;touch-action:manipulation}
+.quiz .letter{position:absolute;left:7px;top:4px;font-size:clamp(14px,2vh,19px);line-height:1;font-weight:800;color:inherit;z-index:1}
+.quiz .art{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;height:100%;min-height:0;overflow:hidden}
+.quiz .raster{display:block;object-fit:contain;max-width:100%;max-height:100%;width:100%;height:100%;min-width:0;min-height:0;user-select:none}
+.quiz .picture .raster{padding:2px}
+.quiz .option .raster{max-width:min(100%,240px)}
+.quiz .answer-text{line-height:1.15;font-size:clamp(15px,2.8vh,24px);overflow-wrap:anywhere;text-align:center}
+.quiz .feedback{grid-area:feedback;min-height:2.5em;max-height:14dvh;line-height:1.25}
+.quiz .controls{grid-area:controls}.quiz .right,.quiz .wrong{border-width:3px}
+.quiz.no-picture{grid-template-areas:"num clock" "prompt prompt" "options options" "feedback feedback" "controls controls";grid-template-rows:auto auto minmax(0,1fr) auto auto}.quiz.no-picture .picture{display:none}
+@media (orientation:landscape){.quiz:not(.no-picture){grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-areas:"num clock" "prompt prompt" "picture options" "feedback feedback" "controls controls";grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:14px}.quiz .option .raster{max-width:min(100%,240px)}}
+@media(max-height:460px) and (orientation:landscape){header{height:46px}.quiz{height:calc(100dvh - 46px);gap:4px;padding:4px 8px}.quiz .prompt,.quiz h1{font-size:16px}.quiz .feedback{font-size:13px;min-height:2em}.quiz .controls button{min-height:34px;padding:4px 9px}.quiz .option{padding-top:16px}.quiz .letter{font-size:13px}.quiz .grid{gap:4px}}
