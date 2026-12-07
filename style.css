@@ -54,3 +54,33 @@
 .admin .admin-notice{font-weight:600;color:#166534}
 .admin .admin-notice.bad{color:#b42318}
 .admin .manage-actions button:focus-visible{outline:3px solid #172b49;outline-offset:3px}
+
+/* NOVA-07 v0.8 — calm, legible tablet interface */
+:root{color-scheme:light;--navy:#142c46;--blue:#2765bf;--ink:#192e46;--surface:#fff;--line:#d8e3ef}
+body{background:#edf3f9;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);padding-inline:clamp(12px,4vw,40px);gap:10px;box-shadow:0 2px 10px #142c461a}
+.brand,.header-actions{display:flex;align-items:center;gap:9px;min-width:0}.brand{flex-shrink:0}.brand-symbol{display:grid;place-items:center;border-radius:10px;background:#ffffff20;width:32px;height:32px;color:#9ddcf5;font-size:22px}.brand-name{font-size:20px;letter-spacing:.9px}.brand small{background:#ffffff16;border:1px solid #ffffff25;border-radius:7px;padding:4px 7px;font-weight:600;color:#e0ebf8}
+.header-actions{justify-content:flex-end}#update{background:#ffffff13;border:1px solid #ffffff35;color:#fff;font-size:13px;padding:7px 11px;white-space:nowrap}#updateStatus{max-width:180px;text-align:right;line-height:1.15;color:#c7d9ef}
+main:not(.quiz){max-width:1000px;margin:20px auto;padding:clamp(18px,3.3vw,32px);border:1px solid #e1e8f0;box-shadow:0 6px 28px #142c460b;border-radius:22px}
+h1{letter-spacing:-.5px;font-size:clamp(25px,3.2vw,33px);margin:0 0 8px}h2{font-size:21px;margin:25px 0 12px}
+button{font-weight:650;transition:background-color .16s,box-shadow .16s;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #4784d8;outline-offset:3px}
+button:not(:disabled):active{filter:brightness(.94)}
+.workspace .welcome{margin:4px 0 18px;color:#526781;font-size:17px}
+.workspace .pack-summary{margin:0 0 10px}
+.workspace .progress-track{height:8px;border-radius:999px;background:#e2eaf5;overflow:hidden;margin:0 0 20px}.progress-track span{display:block;height:100%;background:#21834c;border-radius:999px}
+.workspace .pack-list{gap:13px}
+.workspace .pack-button{min-height:105px;border-radius:16px;padding:16px 17px;box-shadow:0 4px 10px #142c4618;gap:10px}
+.workspace .pack-new{background:linear-gradient(135deg,#2563b9,#204f99)}.workspace .pack-done{background:linear-gradient(135deg,#208650,#17683e)}
+.workspace .pack-status{background:#0003}.workspace .parent-button,.secondary-button{background:#eef3f9!important;color:#2d4562!important;border:1px solid #cbd9e9!important}
+.workspace .parent-button{margin-top:26px;font-size:16px}
+.auth-screen{max-width:560px!important}.auth-screen p{color:#526781;line-height:1.5}.auth-screen button{display:block;width:100%}.auth-screen input{background:#f7faff;border:1px solid #cbd9e9}
+.admin .manage-pack{background:#fbfdff;border-color:#dbe6f0;padding:15px}.admin input[type=file]{background:#f4f8fc}.admin>button{margin-right:8px}
+.quiz{background:#fff;padding-inline:clamp(8px,2vw,18px)}.quiz .clock{background:#eaf1fc;color:#245cb0;padding:6px 10px;border-radius:10px;font-size:clamp(15px,2.4vh,20px)}.quiz .clock.urgent{background:#ffebec;color:#a61c25}.quiz h1{color:#38536e;letter-spacing:0}
+.quiz .option{background:#f6f9fd;border-color:#dce6f1;border-radius:14px}.quiz .letter{color:#2a507c}.quiz .right{background:#e1f8e9;border-color:#168344}.quiz .wrong{background:#ffe5e6;border-color:#bc2929}
+.quiz .controls button:last-child{background:#edf2f8;color:#34445a;border:1px solid #cbd9e9}
+.result-screen{text-align:center}.result-screen p:first-of-type{font-weight:750;font-size:clamp(27px,5vw,44px);color:#187442}
+@media(max-width:1030px){main:not(.quiz){margin:12px}}
+@media(max-width:480px){.brand{gap:5px}.brand-symbol{width:26px;height:26px;font-size:17px}.brand-name{font-size:16px}.brand small{font-size:10px;padding:3px 4px}.header-actions{gap:4px}#updateStatus{max-width:72px;font-size:9px}#update{font-size:11px;padding:6px}main:not(.quiz){margin:8px;padding:17px}}
+@media(max-height:460px) and (orientation:landscape){.quiz{height:calc(100dvh - 46px)}.quiz .clock{padding:3px 7px}.brand-symbol{height:26px;width:26px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
