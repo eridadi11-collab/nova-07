@@ -41,8 +41,102 @@ function isCompleted(p){return typeof p.completionOverride==='boolean'?p.complet
 function restoreCompletion(p,previous){if(previous===undefined)delete p.completionOverride;else p.completionOverride=previous}
 async function setCompletion(p,value){const previous=p.completionOverride;p.completionOverride=value;try{await save()}catch(e){restoreCompletion(p,previous);throw e}}
 async function deletePack(p){const i=data.packs.indexOf(p);if(i<0)throw Error('Test bulunamadı.');data.packs.splice(i,1);try{await save()}catch(e){data.packs.splice(i,0,p);throw e}}
+const LEVELS=[[0,'Meraklı Zihin'],[100,'Minik Kâşif'],[250,'Dikkat Ustası'],[500,'Yetenek Kâşifi'],[1000,'Örüntü Ustası'],[1750,'Mantık Ustası'],[2750,'Zihin Ustası'],[4000,'NOVA Uzmanı'],[6000,'NOVA Yıldızı'],[8500,'NOVA Zirvesi']];
+const AVATARS=[['rocket','🚀','Roket'],['star','⭐','Yıldız'],['fox','🦊','Tilki'],['owl','🦉','Baykuş'],['planet','🪐','Gezegen'],['butterfly','🦋','Kelebek']];
+function newProfile(){return {v:1,name:'NOVA Kâşifi',avatar:'rocket',entries:[]}}
+function packKey(id){return 'id:'+id}
+function legacyKey(title,total){return 'legacy:'+JSON.stringify([title,total])}
+function keyForResult(r){
+ if(typeof r.packId==='string'&&r.packId)return packKey(r.packId);
+ let matches=data.packs.filter(p=>p.title===r.title&&p.questions.length===r.total);
+ if(matches.length===1)return packKey(matches[0].id);
+ const known=[...new Set(data.results.filter(x=>x.title===r.title&&x.total===r.total&&typeof x.packId==='string'&&x.packId).map(x=>x.packId))];
+ return matches.length===0&&known.length===1?packKey(known[0]):legacyKey(r.title,r.total)
+}
+function entryXP(e){return e.best*10+20+(e.perfect?30:0)}
+function totalXP(p=ensureProfile()){return p.entries.reduce((n,e)=>n+entryXP(e),0)}
+function addEarning(profile,r){
+ if(!Number.isInteger(r.total)||r.total<1||!Number.isFinite(r.correct))return 0;
+ const correct=Math.max(0,Math.min(r.total,Math.trunc(r.correct)));
+ const key=keyForResult(r),oldKey=legacyKey(r.title,r.total);
+ let index=profile.entries.findIndex(e=>e.key===key);
+ // A previously deleted legacy pack may return with a stable ID; retain its prior awards.
+ if(index<0&&key.startsWith('id:'))index=profile.entries.findIndex(e=>e.key===oldKey);
+ let previous=index<0?null:profile.entries[index];
+ let entry={key:key.startsWith('id:')?key:(previous?.key||key),title:String(r.title||'Test'),total:r.total,best:Math.max(correct,previous?.best||0),perfect:correct===r.total||!!previous?.perfect};
+ if(previous&&previous.total!==r.total){
+  // Same package identity: never grant a second completion/perfect bonus.
+  entry.total=Math.max(previous.total,r.total);entry.best=Math.min(entry.total,entry.best)
+ }
+ if(index<0)profile.entries.push(entry);else profile.entries[index]=entry;
+ return Math.max(0,entryXP(entry)-(previous?entryXP(previous):0))
+}
+function ensureProfile(){
+ if(data.profile&&data.profile.v===1&&Array.isArray(data.profile.entries))return data.profile;
+ const profile=newProfile();
+ for(const r of data.results)addEarning(profile,r);
+ data.profile=profile;return profile
+}
+function levelInfo(xp){let i=0;for(let n=1;n<LEVELS.length;n++)if(xp>=LEVELS[n][0])i=n;else break;let next=LEVELS[i+1];return {number:i+1,title:LEVELS[i][1],next:next?.[0],percent:next?Math.min(100,Math.max(0,(xp-LEVELS[i][0])/(next[0]-LEVELS[i][0])*100)):100}}
+function badgesFor(p=ensureProfile()){
+ const entries=p.entries,correct=entries.reduce((n,e)=>n+e.best,0);
+ const good=(regex)=>entries.some(e=>e.total>=10&&e.best/e.total>=.8&&regex.test(e.title));
+ return [
+  {icon:'🚩',title:'İlk Adım',desc:'İlk testi tamamla.',earned:entries.length>=1},
+  {icon:'🎯',title:'Tam İsabet',desc:'Bir testte tüm soruları doğru cevapla.',earned:entries.some(e=>e.perfect)},
+  {icon:'🔥',title:'Azimli Zihin',desc:'10 farklı testi tamamla.',earned:entries.length>=10},
+  {icon:'🧩',title:'Şekil Ustası',desc:'En az 10 soruluk şekil, desen veya görsel testinde %80 başarı.',earned:good(/şekil|desen|görsel|uzam/i)},
+  {icon:'💡',title:'Güçlü Mantık',desc:'En az 10 soruluk mantık veya örüntü testinde %80 başarı.',earned:good(/mantık|akıl yürütme|örüntü|seri tamamlama/i)},
+  {icon:'🏆',title:'NOVA Şampiyonu',desc:'Farklı testlerde en iyi sonuçların toplamında 100 doğru.',earned:correct>=100}
+ ]
+}
+function profileStats(){let attempts=0,total=0,correct=0;
+ for(const r of data.results)if(Number.isInteger(r.total)&&r.total>0&&Number.isFinite(r.correct)){attempts++;total+=r.total;correct+=Math.max(0,Math.min(r.total,Math.trunc(r.correct)))}
+ return {attempts,total,correct,other:total-correct,rate:total?Math.round(correct/total*100):null}
+}
+function renderProfile(parent=main,compact=false){
+ let p=ensureProfile(),xp=totalXP(p),level=levelInfo(xp),badges=badgesFor(p);
+ let box=el('section',null,parent);box.className='profile-card';
+ let top=el('div',null,box);top.className='profile-head';
+ let avatar=el('span',(AVATARS.find(a=>a[0]===p.avatar)||AVATARS[0])[1],top);avatar.className='profile-avatar';avatar.setAttribute('aria-hidden','true');
+ let who=el('div',null,top);who.className='profile-who';el('strong',p.name||'NOVA Kâşifi',who);
+ el('span','Seviye '+level.number+' · '+level.title,who).className='level-caption';
+ let score=el('div',null,top);score.className='profile-xp';el('strong',xp.toLocaleString('tr-TR'),score);el('span','XP',score);
+ let track=el('div',null,box);track.className='xp-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Seviye ilerlemesi');track.setAttribute('aria-valuemin',0);track.setAttribute('aria-valuemax',100);track.setAttribute('aria-valuenow',Math.round(level.percent));el('span',null,track).style.width=level.percent+'%';
+ let detail=el('div',null,box);detail.className='profile-detail';
+ el('span',level.next?('Sonraki seviyeye '+(level.next-xp).toLocaleString('tr-TR')+' XP'):'En yüksek seviyedesin!',detail);
+ el('span',badges.filter(b=>b.earned).length+' / '+badges.length+' rozet',detail);
+ if(compact)btn('Profilim →',profileScreen,box).className='profile-link';
+ return box
+}
+function profileScreen(){
+ clear('Profilim');main.className='profile-screen';renderProfile();
+ let st=profileStats(),stats=el('div');stats.className='profile-stats';
+ for(let [label,value] of [['Test denemesi',st.attempts],['Çözülen soru',st.total],['Doğru cevap',st.correct],['Yanlış / boş',st.other],['Başarı oranı',st.rate===null?'—':'%'+st.rate]]){let card=el('div',null,stats);el('strong',String(value),card);el('span',label,card)}
+ el('h2','Rozetler');let grid=el('div');grid.className='badge-grid';
+ for(let b of badgesFor()){let card=el('div',null,grid);card.className='badge-card '+(b.earned?'earned':'pending');el('span',b.icon,card).className='badge-icon';el('strong',b.title,card);el('span',b.desc,card).className='badge-desc';el('span',b.earned?'Kazanıldı ✓':'Henüz kazanılmadı',card).className='badge-state'}
+ el('h2','Puanlar nasıl kazanılır?');
+ msg('İlk tamamlanan test +20 XP, en iyi sonuca eklenen her doğru +10 XP, ilk tam doğru sonuç +30 XP. Tekrar çözmek puan kaybettirmez. Hız için ek puan yok.');
+ msg('İstatistikler tamamlanan tüm denemeleri içerir. XP ve rozetler ise en iyi sonuçlara göre hesaplanır.');
+ btn('Çalışma alanına dön',home).className='secondary-button'
+}
+async function editProfile(name,avatar){
+ let p=ensureProfile(),previous=data.profile;name=String(name).trim().slice(0,40);
+ if(!name)throw Error('Profil adı boş olamaz.');
+ if(!AVATARS.some(a=>a[0]===avatar))throw Error('Geçerli bir simge seçin.');
+ data.profile={...p,name,avatar};try{await save()}catch(e){data.profile=previous;throw e}
+}
+async function resetProgress(mode){
+ const oldProfile=ensureProfile(),oldResults=data.results,oldPacks=data.packs,oldOverrides=oldPacks.map(p=>p.completionOverride);
+ if(mode==='points'){data.profile={...oldProfile,entries:[]}}
+ else if(mode==='statuses'){data.packs.forEach(p=>p.completionOverride=false)}
+ else if(mode==='profile'){data.profile=newProfile();data.results=[];data.packs.forEach(p=>p.completionOverride=false)}
+ else if(mode==='packs'){data.packs=[]}
+ else throw Error('Geçersiz işlem.');
+ try{await save()}catch(e){data.profile=oldProfile;data.results=oldResults;data.packs=oldPacks;oldPacks.forEach((p,i)=>restoreCompletion(p,oldOverrides[i]));throw e}
+}
 function home(){
- session=null;clear('Çalışma alanı');main.className='workspace';let welcome=msg('Bugün hangi testi çözmek istersin?');welcome.className='welcome';
+ session=null;clear('Çalışma alanı');main.className='workspace';renderProfile(main,true);let welcome=msg('Bugün hangi testi çözmek istersin?');welcome.className='welcome';
  const items=data.packs.map(p=>({p,result:isCompleted(p)}));
  if(items.length){
   const completed=items.filter(x=>x.result).length;
@@ -97,7 +191,7 @@ function admin(notice=''){
  let busy=false;
  async function action(work,success){
   if(busy)return;busy=true;
-  const controls=[...main.querySelectorAll('button,input'),$('#lock'),$('#update')];
+  const controls=[...main.querySelectorAll('button,input,select'),$('#lock'),$('#update')];
   const previous=controls.map(e=>e.disabled);controls.forEach(e=>e.disabled=true);
   status.textContent='Kaydediliyor…';status.classList.remove('bad');
   let ok=false;
@@ -113,6 +207,24 @@ function admin(notice=''){
   p.completionOverride=false;data.packs.push(p);
   try{await save()}catch(e){data.packs.pop();throw e}
  },'Test yüklendi.');
+ el('h2','Öğrenci profili');
+ let profile=ensureProfile(),profileBox=el('section');profileBox.className='admin-profile';
+ let nameLabel=el('label','Profil adı',profileBox),name=el('input',null,profileBox);name.type='text';name.id='profileName';nameLabel.htmlFor=name.id;name.maxLength=40;name.value=profile.name;
+ let avatarLabel=el('label','Profil simgesi',profileBox),avatar=el('select',null,profileBox);avatar.id='profileAvatar';avatarLabel.htmlFor=avatar.id;
+ for(let [id,emoji,title] of AVATARS){let option=el('option',emoji+' '+title,avatar);option.value=id}avatar.value=profile.avatar;
+ btn('Profili kaydet',()=>action(()=>editProfile(name.value,avatar.value),'Profil güncellendi.'),profileBox);
+ let stat=profileStats();el('p',totalXP(profile).toLocaleString('tr-TR')+' XP · '+stat.attempts+' deneme · '+badgesFor(profile).filter(b=>b.earned).length+' rozet',profileBox).className='muted';
+ el('h2','Sıfırlama ve temizlik');
+ let resets=el('section');resets.className='reset-options';
+ for(let [mode,title,description,warning] of [
+ ['points','Puanları sıfırla','XP, seviyeler ve rozetler sıfırlanır. Testler, çözülme durumları ve eski sonuçlar korunur.','Puanlar ve rozetler sıfırlansın mı? Eski sonuçlar yeniden XP olarak sayılmayacak.'],
+ ['statuses','Çözülme durumlarını sıfırla','Tüm testler mavi olur. Puanlar ve sonuç geçmişi korunur.','Tüm testler çözülmedi olarak işaretlensin mi?'],
+ ['profile','Profili tamamen sıfırla','Ad, simge, puanlar, rozetler, sonuç geçmişi ve çözülme durumları sıfırlanır. Soru paketleri ve PIN korunur.','Profil ve tüm sonuç geçmişi kalıcı olarak sıfırlansın mı? Soru paketleri silinmez.'],
+ ['packs','Tüm testleri sil','Cihazdaki soru paketleri kaldırılır. Profil, puanlar ve sonuçlar korunur.','Tüm soru paketleri bu cihazdan silinsin mi? Yeniden yüklemek için kaynak JSON dosyaları gerekir.']
+ ]){
+  let row=el('div',null,resets);row.className='reset-row';el('strong',title,row);el('p',description,row);
+  btn(title,()=>{if(!busy&&confirm(warning))return action(()=>resetProgress(mode),'İşlem tamamlandı.')},row).className=mode==='profile'||mode==='packs'?'reset-danger':'reset-soft';
+ }
  el('h2','Test yönetimi');
  msg('Durumu elle değiştirebilir veya testi silebilirsin. Eski sonuç kayıtları korunur.');
  const list=el('div');list.className='manage-list';
@@ -148,6 +260,19 @@ function pureRaster(a){return Array.isArray(a)&&a.length===1&&a[0].shape==='imag
 function bounds(arrays){let x0=0,y0=0,x1=320,y1=120;for(let a of arrays){if(!Array.isArray(a)||pureRaster(a))continue;for(let o of a){let w=o.shape==='image'?o.width/2:Math.abs(o.size)+3,h=o.shape==='image'?o.height/2:Math.abs(o.size)+3;x0=Math.min(x0,o.x-w);x1=Math.max(x1,o.x+w);y0=Math.min(y0,o.y-h);y1=Math.max(y1,o.y+h)}}return [x0,y0,x1-x0,y1-y0].join(' ')}
 function visual(a,p,box){if(typeof a==='string'){el('span',a,p).className='answer-text';return}if(!Array.isArray(a)||!a.length)return;if(pureRaster(a)){let im=el('img',null,p);im.className='raster';im.alt='';im.src=imageSrc(a[0]);im.draggable=false;return}let ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',box||bounds([a]));svg.setAttribute('preserveAspectRatio','xMidYMid meet');p.append(svg);for(let o of a){let {x,y,size:s}=o,c=/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(o.color||'')?o.color:'#172b49';if(o.shape==='image'){if(!validImage(o))continue;let im=document.createElementNS(ns,'image');for(let [k,v] of Object.entries({x:x-o.width/2,y:y-o.height/2,width:o.width,height:o.height,href:imageSrc(o),preserveAspectRatio:'xMidYMid meet'}))im.setAttribute(k,v);svg.append(im);continue}let tag=o.shape==='circle'?'circle':o.shape==='square'?'rect':o.shape==='line'?'line':'polygon',e=document.createElementNS(ns,tag);let attrs=tag==='circle'?{cx:x,cy:y,r:s}:tag==='rect'?{x:x-s,y:y-s,width:2*s,height:2*s}:tag==='line'?{x1:x-s,y1:y,x2:x+s,y2:y,stroke:c,'stroke-width':4}:{points:o.shape==='triangle'?`${x},${y-s} ${x-s},${y+s} ${x+s},${y+s}`:`${x},${y-s} ${x+s},${y} ${x},${y+s} ${x-s},${y}`};for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);e.setAttribute('fill',c);svg.append(e)}}
 function start(p){session={p,i:0,correct:0,start:Date.now()};question()}
-function question(){let s=session,q=s.p.questions[s.i];clear(`${s.i+1} / ${s.p.questions.length}`);main.className='quiz';let duration=Number.isFinite(q.seconds??q.duration)?Math.max(10,Math.min(300,Math.round(q.seconds??q.duration))):(/örüntü|sıradaki/i.test(q.prompt)?35:45);let clock=el('div',duration+' sn');clock.className='clock';clock.setAttribute('role','timer');let prompt=msg(q.prompt);prompt.className='prompt';let picture=el('div');picture.className='picture';if(q.visual==null||q.visual===''||(Array.isArray(q.visual)&&!q.visual.length))main.classList.add('no-picture');visual(q.visual,picture);let grid=el('div');grid.className='grid cols-'+q.options.length;let locked=false;let optionBox=bounds(q.options);let opts=q.options.map((a,i)=>{let b=btn(null,()=>finish(i),grid);b.className='option';b.setAttribute('aria-label',LETTERS[i]+' şıkkı'+(typeof a==='string'?': '+a:''));el('span',LETTERS[i],b).className='letter';let content=el('span',null,b);content.className='art';visual(a,content,optionBox);return b});let feedback=el('div');feedback.className='feedback';feedback.setAttribute('aria-live','polite');let controls=el('div');controls.className='controls';let next=btn(s.i===s.p.questions.length-1?'Sonucu göster':'Sonraki soru',async()=>{next.disabled=true;if(++s.i<s.p.questions.length)question();else{const previous=s.p.completionOverride;s.p.completionOverride=true;data.results.push({packId:s.p.id,title:s.p.title,correct:s.correct,total:s.p.questions.length,seconds:Math.round((Date.now()-s.start)/1000),date:Date.now()});clear('Çalışma tamamlandı');main.className='result-screen';msg(`${s.correct} / ${s.p.questions.length} doğru`);try{await save()}catch(e){data.results.pop();restoreCompletion(s.p,previous);msg('Sonuç kaydedilemedi.');}btn('Ana ekran',home)}},controls);next.disabled=true;btn('Çık',()=>{if(confirm('Çalışma sonlandırılsın mı?'))home()},controls);function finish(i){if(locked)return;locked=true;clearInterval(timer);opts.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});if(i===q.answer){s.correct++;feedback.textContent='✓ Doğru!';feedback.classList.add('good')}else{feedback.textContent=(i===-1?'Süre doldu.':'Yanlış cevap.')+' Doğru seçenek: '+LETTERS[q.answer]+'. '+(q.explanation||'Doğru seçeneği incele.');feedback.classList.add('bad')}next.disabled=false}let deadline=Date.now()+duration*1000;timer=setInterval(()=>{let remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));clock.textContent=remaining+' sn';clock.classList.toggle('urgent',remaining<=5);if(!remaining)finish(-1)},200)}
+function question(){let s=session,q=s.p.questions[s.i];clear(`${s.i+1} / ${s.p.questions.length}`);main.className='quiz';let duration=Number.isFinite(q.seconds??q.duration)?Math.max(10,Math.min(300,Math.round(q.seconds??q.duration))):(/örüntü|sıradaki/i.test(q.prompt)?35:45);let clock=el('div',duration+' sn');clock.className='clock';clock.setAttribute('role','timer');let prompt=msg(q.prompt);prompt.className='prompt';let picture=el('div');picture.className='picture';if(q.visual==null||q.visual===''||(Array.isArray(q.visual)&&!q.visual.length))main.classList.add('no-picture');visual(q.visual,picture);let grid=el('div');grid.className='grid cols-'+q.options.length;let locked=false;let optionBox=bounds(q.options);let opts=q.options.map((a,i)=>{let b=btn(null,()=>finish(i),grid);b.className='option';b.setAttribute('aria-label',LETTERS[i]+' şıkkı'+(typeof a==='string'?': '+a:''));el('span',LETTERS[i],b).className='letter';let content=el('span',null,b);content.className='art';visual(a,content,optionBox);return b});let feedback=el('div');feedback.className='feedback';feedback.setAttribute('aria-live','polite');let controls=el('div');controls.className='controls';let next=btn(s.i===s.p.questions.length-1?'Sonucu göster':'Sonraki soru',async()=>{next.disabled=true;if(++s.i<s.p.questions.length)question();else{
+ const previous=s.p.completionOverride,profile=ensureProfile(),oldEntries=profile.entries.slice(),beforeBadges=badgesFor(profile).filter(b=>b.earned).map(b=>b.title),oldLevel=levelInfo(totalXP(profile)).number;
+ s.p.completionOverride=true;
+ const r={packId:s.p.id,title:s.p.title,correct:s.correct,total:s.p.questions.length,seconds:Math.round((Date.now()-s.start)/1000),date:Date.now()};
+ data.results.push(r);const earned=addEarning(profile,r);
+ clear('Çalışma tamamlandı');main.className='result-screen';msg(`${s.correct} / ${s.p.questions.length} doğru`);
+ $('#update').disabled=true;
+ try{await save();
+  let points=msg(earned?'+'+earned+' XP kazandın!':'Güzel çalışma! Önceki en iyi sonucun korunuyor.');points.className='earned-xp';
+  const level=levelInfo(totalXP(profile));if(level.number>oldLevel)msg('Yeni seviye: '+level.number+' · '+level.title+' ✨');
+  let newBadges=badgesFor(profile).filter(b=>b.earned&&!beforeBadges.includes(b.title));if(newBadges.length)msg('Yeni rozet: '+newBadges.map(b=>b.icon+' '+b.title).join(' · '));
+ }catch(e){data.results.pop();profile.entries=oldEntries;restoreCompletion(s.p,previous);msg('Sonuç ve puan kaydedilemedi.');}
+ finally{$('#update').disabled=false}
+ btn('Ana ekran',home)}},controls);next.disabled=true;btn('Çık',()=>{if(confirm('Çalışma sonlandırılsın mı?'))home()},controls);function finish(i){if(locked)return;locked=true;clearInterval(timer);opts.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('right');else if(j===i)b.classList.add('wrong')});if(i===q.answer){s.correct++;feedback.textContent='✓ Doğru!';feedback.classList.add('good')}else{feedback.textContent=(i===-1?'Süre doldu.':'Yanlış cevap.')+' Doğru seçenek: '+LETTERS[q.answer]+'. '+(q.explanation||'Doğru seçeneği incele.');feedback.classList.add('bad')}next.disabled=false}let deadline=Date.now()+duration*1000;timer=setInterval(()=>{let remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));clock.textContent=remaining+' sn';clock.classList.toggle('urgent',remaining<=5);if(!remaining)finish(-1)},200)}
 const updateButton=$('#update'), updateStatus=$('#updateStatus');
 if('serviceWorker' in navigator){let reg;const hadController=!!navigator.serviceWorker.controller;let changed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController){changed=true;updateStatus.textContent='Yeni sürüm hazır. Güncelle düğmesine dokunun.';}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{reg=r;return r.update()}).catch(()=>{updateStatus.textContent='Güncelleme kontrolü yapılamadı.'});updateButton.onclick=async()=>{if(!navigator.onLine){updateStatus.textContent='İnternet bağlantısı gerekli.';return}if(session&&!confirm('Çalışma kapanabilir. Devam edilsin mi?'))return;try{if(reg)await reg.update();location.replace('./?refresh='+Date.now())}catch(e){updateStatus.textContent='Güncelleme başarısız: '+e.message}}}else updateButton.hidden=true;login();
