@@ -1,0 +1,30 @@
+# NOVA-07 — Sürüm geçmişi
+
+## v1.1 — 2026-12-08
+
+- Soru başına ana konu, alt tür, zorluk ve şık karışabilirliği için isteğe bağlı JSON alanları.
+- Önceden hazırlanmış Test 1–5 sorularına, içerik parmak izi birebir eşleştiğinde otomatik alt tür bilgisi.
+- Öğrenci, 24 hazır profil simgesini veli PIN'i olmadan kendi profilinden veya çalışma alanındaki simgeye dokunarak seçebilir.
+- Tekrarlanan hata analizi: aynı soruda birden fazla yanlış, farklı sorularda hata oranı, süre dolması, doğru sonrası yanlış ve akıllı testte öncelik.
+- Çalışma takvimim: ay/gün seçimi, normal ve diğer çalışmalar, soru, süre, başarı ve kaydedilen günlük XP özeti; eski sonuçlar da desteklenir.
+- Soru türü performansı, konu haritası, kişiselleştirilmiş 10/20/30 soruluk karma çalışma ve aynı alt türden farklı sorular.
+- Dönem filtreli cevap ve süre grafikleri, öğrenme durumu, ilk/son cevap karşılaştırması, öneriler ve ayrıntılı veli görünümü.
+- Otomatik kaydedilen birden fazla yarım çalışma; cevap, doğru sayısı, şık sırası ve süre korunur. Süre uygulama arka plandayken durur.
+- Şık karıştırma varsayılan olarak açık; veli panelinden kapatılabilir. Güvenli olarak işaretlenmiş sorularda, yalnızca tekrar ve karma çalışmada.
+- Taşınabilir şifreli yedekten geri yükleme, doğrulama ve değiştirmeden önce onay. Hedef cihazın veli PIN'i korunur.
+- Sabit üst dönüş düğmesi, çalışma alanı kartları, konu grupları, arama, durum filtreleri, ilerleme çubuğu ve görsel büyütme.
+- Önceki soru bankaları, şifreli yerel depo, profil, rozetler, XP ve 24 saat kuralı korunur.
+- Veli PIN, dosya seçici ve yedekleme formlarının görünürlüğü düzeltilmiştir.
+
+## v1.0
+- 24 profil simgesi ve 24 rozet.
+- Yanlışlar defteri, tekil tekrar, otomatik tekrar testi, 24 saat aralıklı öğrenme ve bir kez verilen düzeltme XP'si.
+
+## v0.9
+- Öğrenci profili, XP, seviye, rozet, sıfırlama seçenekleri.
+
+## v0.8
+- Parolasız çalışma alanı, PIN korumalı veli paneli, yerel cihaz anahtarı ve arayüz yenileme.
+
+## v0.5–v0.7
+- 4/6 şık, raster görsel desteği, test tamamlanma renkleri, veli test yönetimi.
