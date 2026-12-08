@@ -1,5 +1,15 @@
 # NOVA-07 — Sürüm geçmişi
 
+## v1.2 — 2026-12-09
+
+- Yeni mavi/mor ana ekran, büyük çalışma ve sınav kartları, beş bilişsel alan filtresi.
+- Gerçek Sınav Modu: 20/30/40/60 soruluk karma seçim, mevcut tek test veya özel sınav paketi. Son 10 saniye sayacı, otomatik ilerleme, geriye dönüş ve duraklatma yok.
+- Sınav yanıtları şifreli olarak kaydedilir; sınav bitmeden doğru/yanlış, XP, rozet veya çözüm bildirimi yapılmaz. Sonuçlar ayrı tutulur, yanlış ve boş sorular bitişte deftere aktarılır.
+- Görsel, metin ve şekil dizisi hafıza soruları için gösterim ve cevap süreleri ayrıldı.
+- Beş bilişsel alan için radar ve bar grafikleri; soru türü analizi ve dönem filtresi korunur.
+- Eski paket ve kayıtlarla uyumluluk; yeni JSON area, usage ve memory alanları.
+- Sınav akışı, süre, şık karıştırma, başarısız kayıt sonrası tekrar ve eski sürüm regresyon testleri eklendi.
+
 ## v1.1 — 2026-12-08
 
 - Soru başına ana konu, alt tür, zorluk ve şık karışabilirliği için isteğe bağlı JSON alanları.

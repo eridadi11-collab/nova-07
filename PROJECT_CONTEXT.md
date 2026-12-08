@@ -1,6 +1,6 @@
 # NOVA-07 — Proje hafızası
 
-Güncel sürüm: **1.1**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
+Güncel sürüm: **1.2**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
 
 ## Dosyalar ve dağıtım
 
@@ -66,3 +66,15 @@ Eski v0.4+ paketleri çalışır. Örnek v1.1 yapı (tamamen temsili):
 
 - Node sözdizimi, v0.9/v1.0 verisi ile göç, gerçek Test 1–5 JSON paket doğrulaması, 24 rozet/simge, 24 saat kuralı, XP, soru tipi analizi, 50/30/20 seçim, tarih filtreleri, cevap/taslak atomik kayıt, yeniden açılış, çoklu taslak, şık eşleme, gerçek WebCrypto yedek parola ve başarısız kayıt geri alma senaryoları otomatik test edildi.
 - Fiziksel Android tablette görünüm ve PWA yeniden yükleme davranışı ayrıca gözle kontrol edilmelidir.
+
+## v1.2 ek sözleşme ve davranış
+
+- Ayrıntılı yeni şema: V12_JSON_STANDARD.md. Beş alan kodları: visual, spatial, memory, numeric, verbal. Önce soru, sonra paket etiketi; eski paketlerde konu/alt türden belirli anahtar sözcüklerle tahmin; belirsizler sınıflandırılmamış kalır. Bu alanlar çalışma organizasyonu içindir, MEB'in resmî sınıflandırması değildir.
+- `usage: exam` paketleri normal test listesi/akıllı seçim/mixed bank dışında tutulur. Sınav geçmişinden yanlış ve boş soruların tekrar çözülmesi mümkündür. Normal paketler karma veya tekil sınavda kullanılabilir.
+- Karma deneme: 20/30/40/60 benzersiz soru, hedef %30/30/20/15/5; eksik alanlarda diğer alanlardan seçilir, gerçek dağılım önceden gösterilir, toplam benzersiz soru eksikse başlatılmaz. Görülmemişlere öncelik. Özel paket kaynak soru sırasını korur. Uygun ve işaretli şıklar ayar açıkken karışabilir.
+- Sınav yanıtları `data.examActive` (soru referansları, sıra, cevap, kesin süre sonu) olarak her cevapta şifreli kayda alınır. Ekran arka plana alınırsa açık sorunun duvar saati devam eder. Tarayıcı tamamen kapatılırsa yeniden açılışta açık soru süresi dolmuşsa boş işlenir, sonra sıradaki soru başlar. Duraklatma yok; iptal onaylıdır ve bitmemiş denemenin yanıtları analizlere eklenmez.
+- Sınav sonunda sonuç `data.examResults` ve tüm cevap olayları/yanlış geçmişi tek şifreli kayıt işleminde işlenir. Yeniden açılış ve başarısız kayıt tekrarında çift puanlama yapılmaz. Normal test tamamlanma statüsü ve temel XP değişmez; eski yanlış düzelirse öğrenme XP'si sınav bitiminde geçerli olabilir. Sınav geçmişi takvimde ve genel yetenek analizinde yer alır. Fiziksel kaynak silinirse sonuç özeti kalır, ayrıntı tekrar çözümü kaynak yeniden yüklenince çalışır.
+- `memory.studySeconds` ve `memory.stimulus` ayrı gösterim evresi. Sonra uyaran kaldırılır; soru ve seçenekler açılır. Gerçek Sınavda cevap süresi yalnız cevap evresini içerir. Normal çalışma süre kayıtları gösterim süresini de kapsar; var olan duraklatma/taslak davranışı korunur. İşitsel motor bu sürümde yok.
+- Radar: ilk bağımsız soru yanıtı, v1.0 eski toplamı tüm zamanlar için tahmin; ölçülmeyen alan sıfır kabul edilmez. Bilişsel alan N değeri ve düşük veri uyarısı. Zekâ ölçümü veya tanılama değildir.
+- Mevcut IndexedDB, PIN, profil, XP, 24 rozet ve 24 avatar, eski geçmiş kayıtları korunur. Sınav sonuçları ve oturumları şifreli yedek şemasına eklenir; tam profil sıfırlama bunları da siler. Yedekler önceki v1.1'e geri dönmek için kullanılmamalıdır.
+- Doğrulama: Node sözdizimi, dört eski otomatik regresyon grubu (Test 1–10 paketleri dahil), yeni sınav/karma/özel paket/hatırlama/finalizasyon/yeniden açılış/PIN-yedek doğrulama senaryoları. Fiziksel Android/PWA görsel doğrulaması kurulum sonrası yapılmalıdır; bu ortamda tarayıcı ikilisi mevcut değildi.
