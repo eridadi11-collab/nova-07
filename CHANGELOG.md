@@ -63,3 +63,11 @@
 
 ## v0.5–v0.7
 - 4/6 şık, raster görsel desteği, test tamamlanma renkleri, veli test yönetimi.
+
+## v1.5 — SEZGİ Akıllı Koç
+- Ana sayfanın sabit üst bandında doğrudan mevcut PIN ekranını açan Veli Paneli düğmesi; etkin çalışma ve sınavda gizli.
+- Ana sayfa SEZGİ kartı ve öğrenci ekranı: gün başına bir, en fazla 10 farklı sorudan oluşan isteğe bağlı süresiz plan; var olan taslakla kaldığı yerden devam. Tangram görevinin durumu mevcut günlük sınıra uygun olarak gösterilir.
+- Son 30 günün ilk bağımsız, benzersiz içerik yanıtları; 3 farklı sorudan az veri için keşif, %80 altı için pekiştirme, diğerleri için kazanımı koruma. Tekrarlanan hata geçmişi de seçimde etkili. Yaklaşık 5/3/2 dağılımı, eksik türlerde esnek seçim, görülmemiş sorulara öncelik. En az 5 farklı soruda etiketli zorluk düzeyi sıralamaya yardımcı olur.
+- Veli PIN panelinde SEZGİ analizi: günlük soru dağılımı ve gerekçeleri, 30 günlük tür bazlı doğru/yanlış/süre dolumu, ortalama cevap süresi, örneklem büyüklüğü; mevcut bilişsel gelişim haritasına bağlantı.
+- Mevcut şifreli çalışma türü smart kullanılır; yeni JSON şeması gerekmez, özel sınav paketleri günlük plan dışında kalır. Kural tabanlı motor yereldir; sunucu/API/abonelik gerekmez.
+- v1.4.1 tangram hizalama düzeltmesi dahil. Tüm önceki otomatik test grupları ve SEZGİ senaryoları başarılı; fiziksel tablet ve gerçek tarayıcı görsel testi yapılmadı.

@@ -1,5 +1,5 @@
 'use strict';
-const $=s=>document.querySelector(s), main=$('#main'), enc=new TextEncoder(), dec=new TextDecoder();let key=null,data=null,session=null;const STORE='nova07.v1', LETTERS='ABCDEF';const bytes=n=>crypto.getRandomValues(new Uint8Array(n));const b64=a=>{let parts=[];for(let i=0;i<a.length;i+=32768)parts.push(String.fromCharCode(...a.subarray(i,i+32768)));return btoa(parts.join(''))};const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let salt,timer;const el=(tag,t,parent=main)=>{let e=document.createElement(tag);if(t!=null)e.textContent=t;parent.append(e);return e};const btn=(t,f,p=main)=>{let e=el('button',t,p);e.onclick=f;return e};const clear=t=>{clearInterval(timer);main.className="";main.replaceChildren();el('h1',t);let nav=$('#homeNav');if(nav)nav.hidden=!data||!key;window.scrollTo?.(0,0)};const input=(placeholder,type='text')=>{let e=el('input');e.placeholder=placeholder;e.type=type;e.setAttribute('aria-label',placeholder);return e};const msg=t=>el('p',t);async function derive(p,s){let k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}let deviceMode=false;
+const $=s=>document.querySelector(s), main=$('#main'), enc=new TextEncoder(), dec=new TextDecoder();let key=null,data=null,session=null;const STORE='nova07.v1', LETTERS='ABCDEF';const bytes=n=>crypto.getRandomValues(new Uint8Array(n));const b64=a=>{let parts=[];for(let i=0;i<a.length;i+=32768)parts.push(String.fromCharCode(...a.subarray(i,i+32768)));return btoa(parts.join(''))};const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let salt,timer;const el=(tag,t,parent=main)=>{let e=document.createElement(tag);if(t!=null)e.textContent=t;parent.append(e);return e};const btn=(t,f,p=main)=>{let e=el('button',t,p);e.onclick=f;return e};const clear=t=>{clearInterval(timer);main.className="";main.replaceChildren();el('h1',t);let nav=$('#homeNav');if(nav)nav.hidden=!data||!key;let parent=$('#parentNav');if(parent)parent.hidden=true;window.scrollTo?.(0,0)};const input=(placeholder,type='text')=>{let e=el('input');e.placeholder=placeholder;e.type=type;e.setAttribute('aria-label',placeholder);return e};const msg=t=>el('p',t);async function derive(p,s){let k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}let deviceMode=false;
 const DEVICE_KEY='nova07.device-key';
 async function sealWith(k,sa,device=false,content=data){
  let iv=bytes(12),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(content))));
@@ -32,7 +32,7 @@ async function login(){key=data=session=null;deviceMode=false;$('#lock').hidden=
  await openDeviceVault(r);initializeBadges();home()
  }catch(e){key=data=null;deviceMode=false;clear('Kayıt açılamadı');main.className='auth-screen';msg('Mevcut kayıtlar değiştirilmedi. '+(e.message||'Tekrar deneyin.'));btn('Tekrar dene',login)}
 }
-$('#lock').onclick=home;$('#homeNav').onclick=()=>quizPause?quizPause():home();
+$('#lock').onclick=home;let parentNav=$('#parentNav');if(parentNav)parentNav.onclick=()=>{if(data&&key&&!session&&!data.examActive&&main.className==='workspace')gate()};$('#homeNav').onclick=()=>quizPause?quizPause():home();
 function completedResult(p){
  // New records use stable package IDs; older versions stored title and total only.
  return data.results.slice().reverse().find(r=>r.packId===p.id||(!r.packId&&r.title===p.title&&r.total===p.questions.length&&data.packs.filter(x=>x.title===p.title&&x.questions.length===p.questions.length).length===1));
@@ -211,7 +211,7 @@ async function resetProgress(mode){
  try{await save();if(mode==='profile'){oldDrafts.forEach(clearMarker);if(oldExamActive)clearExamMarker(oldExamActive)}}catch(e){data.profile=oldProfile;data.questionHistory=oldHistory;data.answerEvents=oldEvents;data.drafts=oldDrafts;data.practiceResults=oldPractices;data.examResults=oldExamResults;data.examActive=oldExamActive;if(oldTangram===undefined)delete data.tangram;else data.tangram=oldTangram;data.results=oldResults;data.packs=oldPacks;oldPacks.forEach((p,i)=>restoreCompletion(p,oldOverrides[i]));throw e}
 }
 function home(){
- initializeBadges();if(data.examActive){resumeExam();return}session=null;quizPause=quizVisibility=null;clear('Çalışma alanı');main.className='workspace';$('#homeNav').hidden=true;renderProfile(main,true);
+ initializeBadges();if(data.examActive){resumeExam();return}session=null;quizPause=quizVisibility=null;clear('Çalışma alanı');main.className='workspace';$('#homeNav').hidden=true;if(parentNav)parentNav.hidden=false;renderProfile(main,true);renderSezgiHome();
  let c=reviewCounts();
  let nav=el('div');nav.className='home-tiles';
  for(let [icon,title,desc,cl,action] of [
@@ -299,7 +299,7 @@ function validate(p){
 }
 async function verifyImages(p){for(let [i,q] of p.questions.entries())for(let a of questionVisuals(q))if(Array.isArray(a))for(let o of a)if(o.shape==='image'){let im=new Image();im.src=imageSrc(o);try{await im.decode();if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw Error()}catch(e){throw Error((i+1)+'. soruda bozuk veya çok büyük resim')}}}
 function admin(notice=''){
- clear('Veli paneli');main.className='admin';let quick=el('div');quick.className='parent-quick';btn('📊 Ayrıntılı gelişim analizi',()=>analysisScreen(true,30),quick);btn('🧠 Tekrarlanan hata analizi',()=>errorScreen(true),quick);btn('📅 Çalışma takvimi',()=>calendarScreen(true),quick);btn('📝 Sınav geçmişi',examHistory,quick);btn('💾 Şifreli yedek indir',backupScreen,quick);btn('↥ Yedek geri yükle',restoreScreen,quick);
+ clear('Veli paneli');main.className='admin';let quick=el('div');quick.className='parent-quick';btn('✦ SEZGİ · Akıllı Koç analizi',sezgiParent,quick);btn('📊 Ayrıntılı gelişim analizi',()=>analysisScreen(true,30),quick);btn('🧠 Tekrarlanan hata analizi',()=>errorScreen(true),quick);btn('📅 Çalışma takvimi',()=>calendarScreen(true),quick);btn('📝 Sınav geçmişi',examHistory,quick);btn('💾 Şifreli yedek indir',backupScreen,quick);btn('↥ Yedek geri yükle',restoreScreen,quick);
  msg('JSON soru paketi yükle · 4 veya 6 şık · PNG/JPG/JPEG/WebP · çalışma, özel sınav ve tek/çok aşamalı görsel hafıza');
  let f=input('JSON','file');main.append(f);f.accept='.json,application/json';
  let status=msg(notice);status.className='admin-notice';status.setAttribute('role','status');
@@ -598,7 +598,7 @@ function optionsFor(d,ref,index){let q=ref.question,order=d.orders?.[index];if(!
 function draftRefs(d){if(!Array.isArray(d.refs)||!d.refs.length)return null;let refs=d.refs.map(resolveQuestion);return refs.every(Boolean)?refs:null}
 function draftTitle(d){return d.title||'Yarım kalan çalışma'}
 function snapshotRef(r){return {key:r.key,packId:r.packId,index:r.index}}
-function lockNav(value){for(let id of ['#homeNav','#update','#lock']){let b=$(id);if(b)b.disabled=value}}
+function lockNav(value){for(let id of ['#homeNav','#update','#lock','#parentNav']){let b=$(id);if(b)b.disabled=value}}
 function showError(x){msg(x.message||String(x)).className='bad'}
 async function replaceDraft(d,remove=false){let previous=drafts().slice();data.drafts=remove?previous.filter(x=>x.id!==d.id):[...previous.filter(x=>x.id!==d.id),d];try{await save()}catch(e){data.drafts=previous;throw e}}
 async function discardDraft(d){if(!confirm('Yarım kalan bu çalışmayı silmek istiyor musun? Verilmiş cevapların geçmişi korunur.'))return;lockNav(true);let thaw=freezeMain();try{await replaceDraft(d,true);clearMarker(d);home()}catch(e){showError(e)}finally{thaw();lockNav(false)}}
@@ -633,7 +633,7 @@ async function endQuiz(s){
   if(!data.results.some(x=>x.sessionId===s.id)){data.results.push(r);earned=addEarning(p,r);r.baseXp=earned}
  }else if(!practiceResults().some(r=>r.sessionId===s.id)){practiceResults().push({sessionId:s.id,mode:s.mode,title:s.p.title,total:s.refs.length,correct:s.correct,seconds:Math.round(s.activeMs/1000),date:Date.now()})}
  data.drafts=oldDrafts.filter(d=>d.id!==s.id);lockNav(true);
- try{await save();clearMarker(s.draft);session=null;quizAwards(s,earned+s.reviewEarned);if(s.mode!=='normal')msg('Sonuçlar soru geçmişine kaydedildi. Normal test puanı ve tamamlanma durumu değişmedi.');if(s.mode==='review')btn('Yanlış sorularıma dön',openMistakes);btn('Çalışma alanına dön',home)}
+ try{await save();clearMarker(s.draft);session=null;quizAwards(s,earned+s.reviewEarned);if(s.mode!=='normal')msg('Sonuçlar soru geçmişine kaydedildi. Normal test puanı ve tamamlanma durumu değişmedi.');if(s.mode==='review')btn('Yanlış sorularıma dön',openMistakes);if(isSezgiTitle(s.title))btn('SEZGİ Koçuma dön',sezgiStudent);btn('Çalışma alanına dön',home)}
  catch(e){data.drafts=oldDrafts;data.results=oldResults;data.practiceResults=oldPractices;p.entries=oldEntries;p.improved=oldImproved;if(s.mode==='normal')restoreCompletion(s.p,previous);msg('Sonuç kaydedilemedi. Yanıtlar korunuyor.');btn('Sonucu yeniden kaydet',()=>endQuiz(s));btn('Daha sonra devam et',home)}
  finally{lockNav(false)}
 }
@@ -1048,6 +1048,121 @@ function renderParentRadar(parent,days){
  let valid=vals.filter(v=>v.n>=3).sort((a,b)=>b.c/b.n-a.c/a.n);if(valid.length){let top=valid[0],low=valid.at(-1);el('p','Desteklenen veri içinde en yüksek doğruluk: '+areaLabel(top.area)+'.',box);if(valid.length>1&&low.c/low.n<.8)el('p','Pekiştirme önerisi: '+areaLabel(low.area)+'.',box)}else el('p','Karşılaştırma için her alanda en az üç farklı soru gerekir.',box);
  el('p','Eksik veri sıfır kabul edilmez. Farklı soru içerikleri ve zorluklar eşdeğer olmayabilir; grafik zekâ puanı veya sınav sonucu tahmini değildir.',box).className='muted';
 }
+// SEZGİ · local, explainable coaching; uses existing encrypted work records.
+// No new vault schema: daily work uses the existing smart draft/results format.
+const SEZGI_PREFIX='SEZGİ · Günlük çalışma · ';
+const isSezgiTitle=t=>typeof t==='string'&&/^SEZGİ · Günlük çalışma · \d{4}-\d{2}-\d{2}$/.test(t);
+const sezgiTitle=(day=localDay(Date.now()))=>SEZGI_PREFIX+day;
+function sezgiStats(days=30){
+ const rows=periodEvents(days).slice().sort((a,b)=>a.date-b.date),seen=new Set(),map=new Map();
+ for(let e of rows){
+  if(e.mode==='review'||seen.has(contentKey(e.key)))continue;
+  seen.add(contentKey(e.key));let k=skillKey(e),v=map.get(k)||{category:e.category,subtype:e.subtype||'Belirtilmemiş',n:0,correct:0,wrong:0,timeout:0,ms:0};
+  v.n++;v.correct+=e.outcome==='correct';v.wrong+=e.outcome==='wrong';v.timeout+=e.outcome==='timeout';v.ms+=Math.max(0,e.elapsed||0);map.set(k,v);
+ }
+ return [...map.values()].map(v=>({...v,rate:v.correct/v.n,average:v.ms/v.n})).sort((a,b)=>a.rate-b.rate||b.n-a.n||skillKey(a).localeCompare(skillKey(b),'tr'));
+}
+function sezgiLabel(s){return s.category+(s.subtype&&s.subtype!=='Belirtilmemiş'?' · '+s.subtype:'')}
+function sezgiPlan(){
+ const stats=sezgiStats(),byType=new Map(stats.map(v=>[skillKey(v),v])),priority=priorityTypes(),seen=new Set([...history(),...events()].map(r=>contentKey(r.key)));
+ const refs=uniqueRefs(allRefs()),groups={focus:[],explore:[],maintain:[]};
+ for(let r of refs){
+  let st=byType.get(skillKey(r)),kind=st?.n>=3&&st.rate<.8||priority.has(skillKey(r))?'focus':!st||st.n<3?'explore':'maintain';
+  let wanted=st?.n>=5?(st.rate<.6?2:st.rate>=.85?4:3):null;
+  // Prefer fresh items; only use explicitly tagged difficulties, never guess.
+  let rank=wanted===null?0:r.difficulty===null?1.5:Math.abs(r.difficulty-wanted);
+  groups[kind].push({r,kind,st,seen:seen.has(contentKey(r.key)),rank,priority:priority.has(skillKey(r))});
+ }
+ const compare=(a,b)=>Number(a.seen)-Number(b.seen)||Number(b.priority)-Number(a.priority)||(a.st?.rate??.75)-(b.st?.rate??.75)||a.rank-b.rank||a.r.key.localeCompare(b.r.key);
+ for(let g of Object.values(groups))g.sort(compare);
+ let chosen=[],counts=new Map();
+ function take(group,n){
+  for(let i=0;i<n&&group.length&&chosen.length<10;i++){
+   // Spread a short session over multiple types, without replacing unseen with seen.
+   let first=group[0],idx=group.findIndex(x=>x.seen===first.seen&&(counts.get(skillKey(x.r))||0)<2);
+   if(idx<0)idx=0;let [x]=group.splice(idx,1);chosen.push(x);let k=skillKey(x.r);counts.set(k,(counts.get(k)||0)+1)
+  }
+ }
+ take(groups.focus,5);take(groups.explore,3);take(groups.maintain,2);
+ let remaining=Object.values(groups).flat().sort(compare);take(remaining,10-chosen.length);
+ let summary=new Map();
+ for(let x of chosen){let k=skillKey(x.r),v=summary.get(k)||{label:sezgiLabel(x.r),count:0,kind:x.kind,stat:x.st};v.count++;summary.set(k,v)}
+ return {refs:chosen.map(x=>x.r),summary:[...summary.values()],stats,fresh:chosen.filter(x=>!x.seen).length};
+}
+function sezgiDaily(){
+ let today=localDay(Date.now()),title=sezgiTitle(today);
+ // A previous day's interrupted coach exercise can be finished first.
+ let completed=practiceResults().find(r=>r.mode==='smart'&&r.title===title);
+ let draft=drafts().filter(d=>d.mode==='smart'&&isSezgiTitle(d.title)&&draftRefs(d)).sort((a,b)=>a.created-b.created)[0];
+ return {today,title,completed,draft,plan:completed||draft?null:sezgiPlan()};
+}
+function sezgiTangram(){
+ if(typeof NovaTangram==='undefined')return null;
+ let s=NovaTangram.get(data),today=localDay(Date.now()),done=s.records.filter(r=>r.completedAt&&localDay(r.completedAt)===today).length;
+ return {done,next:NovaTangram.available(s,today),loaded:s.packs.length>0,limit:s.limit}
+}
+function sezgiStart(){
+ let d=sezgiDaily();
+ if(d.draft)return resumeDraft(d.draft);
+ if(d.completed||!d.plan?.refs.length)return sezgiStudent();
+ return beginDraft(d.plan.refs,'smart',false,d.title,getShuffleSetting())
+}
+function renderSezgiHome(){
+ let s=sezgiDaily(),t=sezgiTangram(),box=el('section');box.className='sezgi-hero';
+ let badge=el('div','✦  SEZGİ · AKILLI KOÇ',box);badge.className='sezgi-kicker';
+ let row=el('div',null,box);row.className='sezgi-hero-row';let info=el('div',null,row);
+ el('h2',s.draft?'Çalışmamıza devam edelim!':s.completed?'Bugünkü çalışman tamam!':'Bugün birlikte keşfedelim!',info);
+ let note=s.draft?'Yarım kalan günlük çalışman hazır.':s.completed?'İstersen tangram atölyesine uğrayabilirsin.':s.plan?.refs.length?s.plan.refs.length+' soruluk küçük bir çalışma seni bekliyor.':'Soru paketleri eklendiğinde sana özel çalışma hazırlayacağım.';
+ el('p',note,info);
+ btn('Koçuma git →',sezgiStudent,row).className='sezgi-primary';
+ let tags=el('div',null,box);tags.className='sezgi-chips';el('span','◷ '+(s.completed?'Tamamlandı':s.draft?'Devam edebilirsin':'Süresiz çalışma'),tags);if(t?.next)el('span','🧩 Tangram hazır',tags);else if(t?.done)el('span','🧩 Tangram tamamlandı',tags);el('span','Cihazda çalışır',tags);
+}
+function sezgiStudent(){
+ clear('SEZGİ · Akıllı Koç');main.className='sezgi-screen';
+ let d=sezgiDaily(),t=sezgiTangram(),hero=el('section');hero.className='sezgi-hero';
+ el('div','✦  BUGÜNKÜ KEŞFİN',hero).className='sezgi-kicker';
+ el('h2',d.completed?'Harika, bugünkü çalışmanı bitirdin!':d.draft?'Kaldığımız yerden devam edelim!':'Her gün küçük bir adım',hero);
+ el('p','Acele etmene gerek yok. Düşün, dene, öğren.',hero);
+ let card=el('section');card.className='sezgi-card';el('h2','1 · Günlük soru çalışmam',card);
+ if(d.draft){el('p',(d.draft.i+Number(!!d.draft.answered))+' / '+d.draft.refs.length+' cevap kaydedildi.',card);btn('Devam et ▶',sezgiStart,card).className='sezgi-primary'}
+ else if(d.completed){el('p','✓ Tamamlandı · '+d.completed.total+' soru. Bugün de emek verdin!',card).className='sezgi-success'}
+ else if(d.plan.refs.length){
+  el('p',d.plan.refs.length+' farklı soru · Süre baskısı yok',card);
+  let list=el('div',null,card);list.className='sezgi-task-grid';
+  for(let item of d.plan.summary){let tile=el('div',null,list);tile.className='sezgi-task';el('strong',item.count+' soru',tile);el('span',item.label,tile);el('small',item.kind==='focus'?'Biraz pekiştirelim':item.kind==='explore'?'Yeni şeyler keşfedelim':'Bildiğini tazeleyelim',tile)}
+  btn('Günlük çalışmaya başla ▶',sezgiStart,card).className='sezgi-primary';
+ }else el('p','Henüz çalışma sorusu yok. Veli panelinden çalışma paketi eklenebilir.',card);
+ if(t){let c=el('section');c.className='sezgi-card';el('h2','2 · Tangram atölyem',c);el('p',t.next?'🧩 '+t.next.t.title+' · '+(t.next.r?'Yarım kalan görevin':'Bugünkü görev hazır'):t.done?'✓ Bugünkü tangram çalışman tamamlandı.':t.loaded?'Şu anda yeni görev yok.':'Henüz tangram paketi yok.',c);if(t.loaded)btn('Tangram atölyesine git →',()=>NovaTangram.hub(),c).className='secondary-button'}
+ let tip=el('section');tip.className='sezgi-card sezgi-tip';el('h2','💡 Küçük ipucu',tip);el('p','Şekillerde önce değişmeyeni bul. Sonra renk, yön ve sayıyı tek tek kontrol et.',tip);
+ btn('Çalışma alanına dön',home).className='secondary-button'
+}
+function sezgiParent(){
+ clear('SEZGİ · Veli analizi');main.className='sezgi-screen';
+ let d=sezgiDaily(),stats=sezgiStats(),n=stats.reduce((a,v)=>a+v.n,0),correct=stats.reduce((a,v)=>a+v.correct,0),types=stats.filter(s=>s.n>=3),hero=el('section');hero.className='sezgi-hero';
+ el('div','✦  SEZGİ · AÇIKLANABİLİR ÖĞRENME MOTORU',hero).className='sezgi-kicker';el('h2','Çalışma verilerinden öneriye',hero);el('p','Son 30 gün · Yerel, kural tabanlı analiz · İnternet veya AI aboneliği gerektirmez.',hero);
+ let kpis=el('div');kpis.className='sezgi-kpis';
+ for(let [label,val] of [['Bağımsız farklı soru',n],['Doğruluk',n?'%'+Math.round(100*correct/n):'—'],['Yeterli veri olan tür',types.length]]){let c=el('div',null,kpis);el('strong',String(val),c);el('span',label,c)}
+ let plan=el('section');plan.className='sezgi-card';el('h2','Günlük plan ve seçim gerekçesi',plan);
+ if(d.completed)el('p','Bugünkü çalışma tamamlandı · '+d.completed.total+' soru.',plan);
+ else if(d.draft)el('p','Günlük çalışma kaydedildi. Öğrenci kaldığı yerden sürdürebilir.',plan);
+ else if(d.plan.refs.length){
+  el('p',d.plan.refs.length+' soru · '+d.plan.fresh+' tanesi daha önce görülmemiş · Süresiz çalışma.',plan);
+  for(let item of d.plan.summary){let row=el('div',null,plan);row.className='sezgi-reason';el('strong',item.count+' soru · '+item.label,row);
+   el('small',item.kind==='focus'?(item.stat?.n>=3&&item.stat.rate<.8?'Son 30 günde %'+Math.round(item.stat.rate*100)+' doğruluk ('+item.stat.n+' farklı soru).':'Tekrarlanan hata geçmişi nedeniyle pekiştirme.'):item.kind==='maintain'?'Kazanımı canlı tutmak için.':'Az veri var; keşif ve dengeli soru çeşitliliği için.',row)}
+ }else el('p','Henüz çalışma bankası yok; özel sınav paketleri bu plana dahil edilmez.',plan);
+ let table=el('section');table.className='sezgi-card';el('h2','Soru türü analizi · 30 gün',table);
+ el('p','Aynı içerik bir kez sayılır; yanlış tekrar modu hariç ilk bağımsız cevap kullanılır. En az 3 farklı soru olmadan güçlü/zayıf yorumu yapılmaz.',table).className='muted';
+ if(!stats.length)el('p','Henüz tarihli bağımsız cevap kaydı yok. Öneriler yeni çalışmalarla kişiselleşecek.',table);
+ for(let st of stats){let row=el('div',null,table);row.className='sezgi-type';el('strong',sezgiLabel(st),row);let meta=el('div',null,row);meta.className='sezgi-type-meta';el('span',st.n+' soru · '+st.correct+' doğru · '+st.wrong+' yanlış · '+st.timeout+' süre dolumu',meta);el('span','Ort. '+Math.round(st.average/1000)+' sn',meta);
+  if(st.n>=3){let label=st.rate<.8?'Pekiştirme önerilir':'Kazanımı koru';el('small',label+' · %'+Math.round(st.rate*100),row).className=st.rate<.8?'sezgi-focus':'sezgi-success';let track=el('div',null,row);track.className='sezgi-track';el('span',null,track).style.width=Math.round(st.rate*100)+'%'}
+  else el('small','Henüz yeterli veri yok.',row).className='muted';
+ }
+ let guidance=el('section');guidance.className='sezgi-card';el('h2','Koçun çalışma yaklaşımı',guidance);
+ el('p','Öncelik: pekiştirme, yeni tür keşfi ve kazanımı koruma. Uygun soru varsa yaklaşık 5/3/2 dağılımı; eksik türlerde diğer çalışma soruları kullanılır. Yeterli veri ve zorluk etiketi varsa soruların seviyesi seçime yardımcı olur. Hız için ek puan yok.',guidance);
+ el('p','Bu ölçümler alıştırma performansıdır; zekâ puanı, tanı veya BİLSEM başarı tahmini değildir. Süreler soru türü ve güçlüğüne göre değişir.',guidance).className='muted';
+ btn('Bilişsel gelişim haritası',()=>analysisScreen(true,30)).className='secondary-button';btn('Veli paneline dön',admin).className='secondary-button'
+}
+
 if(typeof NovaTangram!=='undefined')NovaTangram.init({main,el,btn,clear,home,select:makeSelect,data:()=>data,save,day:()=>localDay(Date.now()),dateDay:localDay,lock:lockNav,profile:ensureProfile,error:showError,begin:(exit,visibility)=>{session={mode:'tangram'};quizPause=exit;quizVisibility=visibility},end:()=>{session=null;quizPause=quizVisibility=null}});
 const updateButton=$('#update'), updateStatus=$('#updateStatus');
 if('serviceWorker' in navigator){let reg;const hadController=!!navigator.serviceWorker.controller;let changed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController){changed=true;updateStatus.textContent='Yeni sürüm hazır. Güncelle düğmesine dokunun.';}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{reg=r;return r.update()}).catch(()=>{updateStatus.textContent='Güncelleme kontrolü yapılamadı.'});updateButton.onclick=async()=>{if(!navigator.onLine){updateStatus.textContent='İnternet bağlantısı gerekli.';return}if(session){updateStatus.textContent='Önce çalışmanı kaydedip çık.';return;}try{if(reg)await reg.update();location.replace('./?refresh='+Date.now())}catch(e){updateStatus.textContent='Güncelleme başarısız: '+e.message}}}else updateButton.hidden=true;login();
