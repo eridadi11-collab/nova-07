@@ -1,5 +1,14 @@
 # NOVA-07 — Sürüm geçmişi
 
+## v1.4 — 2026-12-10
+
+- Bağımsız Tangram Atölyesi: sürükle-bırak, dokunarak yerleştirme, 45° döndürme, yansıtma, geri alma, ipucu ve otomatik hizalama.
+- Geometrik birleşim/çakışma kontrolü; doğru alternatif yerleşimler kabul edilir. Görev ilk kez bitince +15 XP, tekrar XP yok.
+- Ayrı tangram JSON paketleri; günlük 1 yeni görev varsayılanı, veli panelinden 1–5 ayarı, yarım görev kaydı ve tekrar.
+- Veli raporunda 7/30/90 günlük karşılaştırmalı beş alan grafiği, örnek sayıları, eksik veri, ayrı tangram analizi.
+- Tangram tamamlanmaları takvime ayrı tür olarak girer, soru/sınav doğruluk oranını değiştirmez.
+- v1.3 veri, PIN, soru bankası, 48 rozet ve 48 simge korunur. Tangram şifreli yedekte bulunur.
+
 ## v1.3 — 2026-12-09
 
 - Görsel yükleme, çizim ve kayıt gecikmelerinden bağımsız hafıza zamanlaması; yeni sıralı gösterim.

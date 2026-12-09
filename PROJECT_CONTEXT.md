@@ -1,6 +1,6 @@
 # NOVA-07 — Proje hafızası
 
-Güncel sürüm: **1.3**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
+Güncel sürüm: **1.4**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
 
 ## Dosyalar ve dağıtım
 
@@ -9,7 +9,7 @@ Güncel sürüm: **1.3**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çe
 - style.css: duyarlı 4/6 şık ekranı, çalışma alanı, analizler, görsel büyütme.
 - sw.js: sürüm numaralı PWA çevrimdışı önbelleği.
 - Mevcut manifest.webmanifest ile icon-192.png ve icon-512.png değişmez.
-- Sürüm yükseltmesi: dört çalışma dosyasını aynı depoda birlikte değiştir. Uygulamayı kaldırma, tarayıcı verisini silme veya site adresini değiştirme. Varsa şifreli yedek al. Uygulamadaki Güncelle düğmesini internet bağlantısıyla kullan.
+- Sürüm yükseltmesi: beş çalışma dosyasını (index.html, app.js, style.css, sw.js, tangram.js) aynı depoda birlikte değiştir. Uygulamayı kaldırma, tarayıcı verisini silme veya site adresini değiştirme. Varsa şifreli yedek al. Uygulamadaki Güncelle düğmesini internet bağlantısıyla kullan.
 - Her sürümde CHANGELOG ve bu belge güncellenir. Bu belgelerde öğrenci bilgisi, soru görselleri, gerçek PIN, yedek parola veya cevap geçmişi bulunmaz.
 
 ## Veri ve güvenlik
@@ -88,3 +88,13 @@ Eski v0.4+ paketleri çalışır. Örnek v1.1 yapı (tamamen temsili):
 - 48 kategorili avatar, 48 rozet. İlk 24'ün kimliği ve kazanımları korunur; tarihi bilinmeyen eski kazanımlara tarih uydurulmaz. Üç favori, ilerleme, kademe, kazanım tarihi. Aynı soru/deneme ile yapay rozet ilerlemesi engellenir. Kazanılmış rozetler XP sıfırlamayla silinmez, tam profil sıfırlamada silinir. Fotoğraf yükleme yok.
 - Deneme grafikleri son 12 tamamlanan çalışmanın başarı ve cevap süresini gösterir. Aynı içerik karşılaştırması içerik parmak izine dayanır; farklı soru güçlükleri eşdeğer varsayılmaz. Rapor doğru/yanlış/boş, ortalama süre, tür ve tekil soru analizi, uygun tekrar ve çalışma önerisi içerir. Öneriler bağımsız soru yanıtları ve yeterli veri üzerinden şekillenir; resmî tanı veya sınav kazanma tahmini değildir.
 - Otomatik testler eski kayıt ve paket göçü, gerçek PNG paketleri, şifreli yedek, eski ve yeni rozetler, favoriler, zamanlama, sıralı gösterim, sınav raporu ve geri alma senaryoları. Fiziksel Android/PWA kontrolü kullanıcı cihazında yapılmalıdır.
+
+
+## v1.4 ek sözleşme ve davranış
+
+- tangram.js: bağımsız motor; index.html içinde app.js'den önce yüklenir ve service worker çevrimdışı önbelleğine girer. V14_TANGRAM_JSON_STANDARD.md ayrı görev paketi biçimini açıklar, eski normal soru şeması değişmemiştir.
+- Matematiksel yedi parça ve alan 16; konveks poligon kesişimi, kenar bağlantısı ve hedef birleşimle kapsama kontrolü. Sürükle/dokun/klavye, 45 derece dönüş, yansıma, geri alma ve ipucu. Alternatif geçerli çözümler kabul edilir. 20 görevlik ayrı başlangıç paketi, her görev geçerli bir yerleşimden oluşturulup doğrulandı.
+- data.tangram (limit, packs, records) mevcut şifreli vault içinde saklanır. Yerel günlük 1 yeni görev, 1–5 veli ayarı, geçmiş günler birikmez. Önce yarım görev tamamlanır. Günlük hak açılışta sayılır. İlk tamamlamada 15 XP; tekrar kazanım yok. Kayıt hatasında tangram ve profil değişikliği geri alınır. Puan sıfırlama tamamlandı durumunu korur, tam profil sıfırlama tangram ilerlemesini sıfırlar ama paketleri korur.
+- Tangram takvime ayrı çalışma türü olarak girer, normal test ve sınav istatistiklerini değiştirmez. Veli raporunda tamamlanan, ipucusuz görevler, kayıtlı aktif süre, zorluk ve çalışma günü sayıları.
+- Veli raporu varsayılan son 30 gün; 7/30/90 gün ve tüm zamanlar. Güncel ve önceki eş uzunluktaki dönemler, en az 3 farklı bağımsız soru (ilk döneme ait yanıt), veri yoksa eksen noktası çizilmez. Tüm zamanlarda eski toplamlar tahmin olarak alınır, önceki dönem çizilmez. Zekâ puanı veya sınav kazanma tahmini yok.
+- Testler: v1.3 regresyon grupları, geometrik paket doğrulaması, eş parçalı alternatif çözüm, kaydedilen günlük görev, sürükle-bırak simüle pointer olayları, otomatik hizalama, XP bir kez, kayıt başarısızlığı geri alma, günlük geçiş, profil sıfırlama, takvim ve yedek. Fiziksel Android/tablet görsel ve dokunma testi henüz yapılmadı.

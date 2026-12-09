@@ -55,7 +55,7 @@ function keyForResult(r){
  return matches.length===0&&known.length===1?packKey(known[0]):legacyKey(r.title,r.total)
 }
 function entryXP(e){return e.best*10+20+(e.perfect?30:0)}
-function totalXP(p=ensureProfile()){return p.entries.reduce((n,e)=>n+entryXP(e),0)+reviewXP(p)}
+function totalXP(p=ensureProfile()){return p.entries.reduce((n,e)=>n+entryXP(e),0)+reviewXP(p)+(Number.isFinite(p.tangramXP)?p.tangramXP:0)}
 function addEarning(profile,r){
  if(!Number.isInteger(r.total)||r.total<1||!Number.isFinite(r.correct))return 0;
  const correct=Math.max(0,Math.min(r.total,Math.trunc(r.correct)));
@@ -166,6 +166,7 @@ function profileScreen(){
  for(let b of badgesFor()){if(b.group!==group){group=b.group;el('h3',group);grid=el('div');grid.className='badge-grid'}let card=el('div',null,grid);card.className='badge-card '+(b.earned?'earned':'pending');el('span',b.icon,card).className='badge-icon';el('strong',b.title,card);el('span',b.desc,card).className='badge-desc';el('span',badgeTiers[b.tier],card).className='badge-tier tier-'+b.tier;let track=el('div',null,card);track.className='badge-progress';track.setAttribute('role','progressbar');track.setAttribute('aria-valuenow',b.progress);track.setAttribute('aria-valuemin',0);track.setAttribute('aria-valuemax',b.target);el('span',null,track).style.width=(100*(b.earned?1:b.progress/b.target))+'%';el('span',b.earned?'Kazanıldı ✓'+(b.earnedAt?' · '+reviewDate(b.earnedAt):' · tarih kaydı yok'):b.progress+' / '+b.target,card).className='badge-state'}
  el('h2','Puanlar nasıl kazanılır?');
  msg('İlk tamamlanan test +20 XP, en iyi sonuca eklenen her doğru +10 XP, ilk tam doğru sonuç +30 XP. Tekrar çözmek puan kaybettirmez. Hız için ek puan yok. Yanlış sorunun ilk doğru tekrarında +5 XP, en az 24 saat sonra öğrenildi olduğunda +10 XP (her soru için bir kez).');
+ if(typeof NovaTangram!=='undefined')msg('Tangram görevini ilk tamamladığında +15 XP. Tekrar tamamlayınca ek XP verilmez.');
  msg('Üst istatistikler tamamlanan normal testleri içerir. Soru geçmişi ve tekrar sonuçları ayrı izlenir; eski sürümde soru ayrıntıları kaydedilmedi.');
  btn('Çalışma alanına dön',home).className='secondary-button'
 }
@@ -201,13 +202,13 @@ async function editProfile(name,avatar){
  data.profile={...p,name,avatar};try{await save()}catch(e){data.profile=previous;throw e}
 }
 async function resetProgress(mode){
- const oldProfile=ensureProfile(),oldHistory=history(),oldResults=data.results,oldPacks=data.packs,oldOverrides=oldPacks.map(p=>p.completionOverride),oldEvents=events(),oldDrafts=drafts(),oldPractices=practiceResults(),oldExamResults=data.examResults,oldExamActive=data.examActive;
- if(mode==='points'){data.profile={...oldProfile,entries:[],reviewAwards:[],improved:false,legacyChampion:false}}
+ const oldProfile=ensureProfile(),oldHistory=history(),oldResults=data.results,oldPacks=data.packs,oldOverrides=oldPacks.map(p=>p.completionOverride),oldEvents=events(),oldDrafts=drafts(),oldPractices=practiceResults(),oldExamResults=data.examResults,oldExamActive=data.examActive,oldTangram=data.tangram;
+ if(mode==='points'){data.profile={...oldProfile,entries:[],reviewAwards:[],tangramXP:0,improved:false,legacyChampion:false}}
  else if(mode==='statuses'){data.packs.forEach(p=>p.completionOverride=false)}
- else if(mode==='profile'){data.profile=newProfile();data.questionHistory=[];data.answerEvents=[];data.drafts=[];data.results=[];data.practiceResults=[];data.examResults=[];delete data.examActive;data.packs.forEach(p=>p.completionOverride=false)}
+ else if(mode==='profile'){data.profile=newProfile();data.questionHistory=[];data.answerEvents=[];data.drafts=[];data.results=[];data.practiceResults=[];data.examResults=[];delete data.examActive;if(data.tangram)data.tangram={...data.tangram,records:[]};data.packs.forEach(p=>p.completionOverride=false)}
  else if(mode==='packs'){data.packs=[]}
  else throw Error('Geçersiz işlem.');
- try{await save();if(mode==='profile'){oldDrafts.forEach(clearMarker);if(oldExamActive)clearExamMarker(oldExamActive)}}catch(e){data.profile=oldProfile;data.questionHistory=oldHistory;data.answerEvents=oldEvents;data.drafts=oldDrafts;data.practiceResults=oldPractices;data.examResults=oldExamResults;data.examActive=oldExamActive;data.results=oldResults;data.packs=oldPacks;oldPacks.forEach((p,i)=>restoreCompletion(p,oldOverrides[i]));throw e}
+ try{await save();if(mode==='profile'){oldDrafts.forEach(clearMarker);if(oldExamActive)clearExamMarker(oldExamActive)}}catch(e){data.profile=oldProfile;data.questionHistory=oldHistory;data.answerEvents=oldEvents;data.drafts=oldDrafts;data.practiceResults=oldPractices;data.examResults=oldExamResults;data.examActive=oldExamActive;if(oldTangram===undefined)delete data.tangram;else data.tangram=oldTangram;data.results=oldResults;data.packs=oldPacks;oldPacks.forEach((p,i)=>restoreCompletion(p,oldOverrides[i]));throw e}
 }
 function home(){
  initializeBadges();if(data.examActive){resumeExam();return}session=null;quizPause=quizVisibility=null;clear('Çalışma alanı');main.className='workspace';$('#homeNav').hidden=true;renderProfile(main,true);
@@ -216,6 +217,7 @@ function home(){
  for(let [icon,title,desc,cl,action] of [
  ['📚','Çalışma Alanım',data.packs.filter(p=>!examOnly(p)).length+' soru paketi','tile-blue primary-tile',()=>document.getElementById('pack-browser').scrollIntoView({block:'start',behavior:'smooth'})],
  ['📝','Gerçek Sınav','Sınav koşullarında kendini dene','tile-exam primary-tile',examScreen],
+ ...(typeof NovaTangram==='undefined'?[]:[['🧩','Beceri Atölyesi','Günlük tangram görevin','tile-purple',()=>NovaTangram.hub()]]),
  ['🎯','Akıllı test','Sana özel çalışma','tile-purple',()=>practiceScreen()],
  ['📕','Yanlışlar defteri',(c.needed+c.developing)+' tekrar bekliyor','tile-orange',openMistakes],
  ['🧩','Benzer sorular','Farklı sorularla öğren','tile-cyan',()=>practiceScreen('similar')],
@@ -297,7 +299,7 @@ function validate(p){
 }
 async function verifyImages(p){for(let [i,q] of p.questions.entries())for(let a of questionVisuals(q))if(Array.isArray(a))for(let o of a)if(o.shape==='image'){let im=new Image();im.src=imageSrc(o);try{await im.decode();if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>16000000)throw Error()}catch(e){throw Error((i+1)+'. soruda bozuk veya çok büyük resim')}}}
 function admin(notice=''){
- clear('Veli paneli');main.className='admin';let quick=el('div');quick.className='parent-quick';btn('📊 Ayrıntılı gelişim analizi',()=>analysisScreen(true),quick);btn('🧠 Tekrarlanan hata analizi',()=>errorScreen(true),quick);btn('📅 Çalışma takvimi',()=>calendarScreen(true),quick);btn('📝 Sınav geçmişi',examHistory,quick);btn('💾 Şifreli yedek indir',backupScreen,quick);btn('↥ Yedek geri yükle',restoreScreen,quick);
+ clear('Veli paneli');main.className='admin';let quick=el('div');quick.className='parent-quick';btn('📊 Ayrıntılı gelişim analizi',()=>analysisScreen(true,30),quick);btn('🧠 Tekrarlanan hata analizi',()=>errorScreen(true),quick);btn('📅 Çalışma takvimi',()=>calendarScreen(true),quick);btn('📝 Sınav geçmişi',examHistory,quick);btn('💾 Şifreli yedek indir',backupScreen,quick);btn('↥ Yedek geri yükle',restoreScreen,quick);
  msg('JSON soru paketi yükle · 4 veya 6 şık · PNG/JPG/JPEG/WebP · çalışma, özel sınav ve tek/çok aşamalı görsel hafıza');
  let f=input('JSON','file');main.append(f);f.accept='.json,application/json';
  let status=msg(notice);status.className='admin-notice';status.setAttribute('role','status');
@@ -331,12 +333,13 @@ function admin(notice=''){
 
  btn('Profili kaydet',()=>action(()=>editProfile(name.value,avatar.value),'Profil güncellendi.'),profileBox);
  let stat=profileStats();el('p',totalXP(profile).toLocaleString('tr-TR')+' XP · '+stat.attempts+' deneme · '+badgesFor(profile).filter(b=>b.earned).length+' rozet',profileBox).className='muted';
+ if(typeof NovaTangram!=='undefined')NovaTangram.admin(main,action);
  el('h2','Sıfırlama ve temizlik');
  let resets=el('section');resets.className='reset-options';
  for(let [mode,title,description,warning] of [
  ['points','Puanları sıfırla','XP ve seviye sıfırlanır. Kazanılmış rozetler, testler, öğrenme durumları ve sonuçlar korunur.','Puanlar sıfırlansın mı? Eski sonuçlar yeniden XP olarak sayılmayacak.'],
  ['statuses','Çözülme durumlarını sıfırla','Tüm testler mavi olur. Puanlar ve sonuç geçmişi korunur.','Tüm testler çözülmedi olarak işaretlensin mi?'],
- ['profile','Profili tamamen sıfırla','Ad, simge, puanlar, rozetler, sonuç ve soru geçmişi, yarım kalan çalışmalar ve çözülme durumları sıfırlanır. Soru paketleri ve PIN korunur.','Profil, yarım kalan çalışmalar ve tüm sonuç geçmişi kalıcı olarak sıfırlansın mı? Soru paketleri silinmez.'],
+ ['profile','Profili tamamen sıfırla','Ad, simge, puanlar, rozetler, tangram ilerlemesi, sonuç ve soru geçmişi, yarım kalan çalışmalar ve çözülme durumları sıfırlanır. Soru paketleri ve PIN korunur.','Profil, yarım kalan çalışmalar ve tüm sonuç geçmişi kalıcı olarak sıfırlansın mı? Soru paketleri silinmez.'],
  ['packs','Tüm testleri sil','Cihazdaki soru paketleri kaldırılır. Profil, puanlar ve sonuçlar korunur.','Tüm soru paketleri bu cihazdan silinsin mi? Yeniden yüklemek için kaynak JSON dosyaları gerekir.']
  ]){
   let row=el('div',null,resets);row.className='reset-row';el('strong',title,row);el('p',description,row);
@@ -568,11 +571,11 @@ function chartLine(parent,title,points,format,limit=null){
  el('p',points.length===1?'Bir kayıt var: '+format(points[0].value):'İlk: '+format(points[0].value)+' · Son: '+format(points.at(-1).value),box).className='muted';
 }
 function analysisScreen(parentMode=false,days=0){
- clear(parentMode?'Ayrıntılı gelişim raporu':'Yetenek haritam');main.className='analysis-screen';let filter=el('section');filter.className='analysis-filter';let period=makeSelect(filter,'Dönem',[['7','Son 7 gün'],['30','Son 30 gün'],['0','Tüm zamanlar']],String(days));period.onchange=()=>analysisScreen(parentMode,Number(period.value));
+ clear(parentMode?'Ayrıntılı gelişim raporu':'Yetenek haritam');main.className='analysis-screen';let filter=el('section');filter.className='analysis-filter';let period=makeSelect(filter,'Dönem',[['7','Son 7 gün'],['30','Son 30 gün'],['90','Son 90 gün'],['0','Tüm zamanlar']],String(days));period.onchange=()=>analysisScreen(parentMode,Number(period.value));
  msg('Bu veriler uygulamadaki çalışmaları gösterir; BİLSEM sonucu veya yetenek tanısı değildir. Hız için puan verilmez.');
  let es=periodEvents(days),stats=skillStats(days),topics=topicStats(stats),old=days?[]:legacyRows(),n=es.length+old.reduce((s,r)=>s+r.attempts,0),c=es.filter(e=>e.outcome==='correct').length+old.reduce((s,r)=>s+r.correct,0),time=es.reduce((s,e)=>s+e.elapsed,0)+old.reduce((s,r)=>s+r.totalMs,0);
  let summary=el('div');summary.className='analytics-summary';for(let [label,v] of [['Cevaplanan',n],['Doğruluk',n?'%'+Math.round(c/n*100):'—'],['Ort. süre',n?Math.round(time/n/1000)+' sn':'—']]){let b=el('div',null,summary);el('strong',String(v),b);el('span',label,b)}
- renderCognitive(main,days);let skill=el('section');skill.className='analysis-card';el('h2','Konu ve soru türleri',skill);el('p','Her dönemde bir sorunun ilk bağımsız cevabı esas alınır. Yanlış tekrarları bu puanı şişirmez. 3 sorudan az veri ön değerlendirmedir.',skill).className='muted';
+ renderCognitive(main,days,parentMode);if(parentMode&&typeof NovaTangram!=='undefined')NovaTangram.report(main,days);let skill=el('section');skill.className='analysis-card';el('h2','Konu ve soru türleri',skill);el('p','Her dönemde bir sorunun ilk bağımsız cevabı esas alınır. Yanlış tekrarları bu puanı şişirmez. 3 sorudan az veri ön değerlendirmedir.',skill).className='muted';
  if(!stats.length)el('p','Henüz ölçülebilir soru geçmişi yok.',skill);
  for(let s of topics){let group=el('details',null,skill);group.className='skill-group';let heading=el('summary',null,group);renderBar(heading,s.category,s.rate,s.n,s.legacy);for(let t of stats.filter(x=>x.category===s.category))renderBar(group,t.subtype,t.rate,t.n,t.legacy)}
  if(old.length)el('p','v1.0 kayıtları: tarih/ilk cevap ayrıntısı yoksa tüm zamanlarda eski toplam doğruluk tahmini olarak kullanılır. Tarih filtrelerine dahil edilmez.',skill).className='muted';
@@ -717,7 +720,7 @@ window.addEventListener('pagehide',()=>{if(session&&quizVisibility){try{quizVisi
 // Portable password-encrypted backup, no device key export.
 function backupData(){return {...data,drafts:drafts().map(d=>({...d,elapsed:d.answered?d.elapsed:elapsedFor(d)}))}}
 function assertBackupState(x){
- checkData(x);let ids=new Set();for(let p of x.packs){validate(p);if(ids.has(p.id))throw Error('Yedekte tekrar eden paket kimliği.');ids.add(p.id)}
+ checkData(x);if(typeof NovaTangram!=='undefined')NovaTangram.validateState(x.tangram);if(x.profile?.tangramXP!==undefined&&(!Number.isSafeInteger(x.profile.tangramXP)||x.profile.tangramXP<0))throw Error('Tangram XP kaydı geçersiz.');let ids=new Set();for(let p of x.packs){validate(p);if(ids.has(p.id))throw Error('Yedekte tekrar eden paket kimliği.');ids.add(p.id)}
  let nonnegative=v=>Number.isFinite(v)&&v>=0;
  for(let r of x.results)if(!r||typeof r.title!=='string'||!Number.isInteger(r.total)||r.total<=0||!Number.isInteger(r.correct)||r.correct<0||r.correct>r.total||r.baseXp!==undefined&&!nonnegative(r.baseXp))throw Error('Yedek sonuçları geçersiz.');
  if(x.profile!==undefined){let p=x.profile;if(!p||p.v!==1||typeof p.name!=='string'||!Array.isArray(p.entries)||p.entries.some(e=>!e||typeof e.key!=='string'||!Number.isInteger(e.total)||e.total<1||!nonnegative(e.best)||e.best>e.total)||p.reviewAwards!==undefined&&(!Array.isArray(p.reviewAwards)||p.reviewAwards.some(a=>!a||typeof a.key!=='string')))throw Error('Yedek profil verisi geçersiz.')}
@@ -819,6 +822,7 @@ function activityDays(){
   if(!r.sessionId||!sessionIds.has(r.sessionId)){d.answers+=r.total;d.correct+=r.correct;d.fallbackCount+=r.total-r.correct;d.ms+=Math.max(0,Number(r.seconds)||0)*1000;d.legacy=true}
   if(r.mode==='normal'){if(Number.isFinite(r.baseXp))d.xp+=r.baseXp;else d.xpMissing=true}
  }
+ if(data.tangram)for(let r of data.tangram.records.filter(r=>r.completedAt)){let d=day(r.completedAt);if(!d)continue;d.completed.push({title:'Tangram · '+r.title,mode:'tangram',seconds:Math.round(r.activeMs/1000)});d.modes.add('tangram');d.ms+=r.activeMs;d.xp+=r.xp}
  return map
 }
 function minutesText(ms){let s=Math.round(ms/1000);return s<60?s+' sn':Math.floor(s/60)+' dk '+s%60+' sn'}
@@ -843,7 +847,7 @@ function calendarScreen(parentMode=false,year=new Date().getFullYear(),month=new
   let stats=el('div',null,detail);stats.className='analytics-summary';for(let [label,v] of [['Biten çalışma',a.completed.length],['Cevaplanan',a.answers],['Doğru',a.correct],['Başarı',a.answers?'%'+Math.round(a.correct/a.answers*100):'—'],['Aktif süre',minutesText(a.ms)],['Kayıtlı XP',a.xpMissing?(a.xp?'+'+a.xp+'*':'—'):'+'+a.xp]]){let b=el('div',null,stats);el('strong',String(v),b);el('span',label,b)}
   if(parentMode)el('p',a.wrong+' kayıtlı yanlış · '+a.timeout+' süre dolması'+(a.fallbackCount?' · '+a.fallbackCount+' eski yanlış/boş (ayrım bilinmiyor)':''),detail);
   if(a.xpMissing)el('p','* Eski cevaplarda veya testlerde günlük XP ayrıntısı eksik; yalnızca kayıtlı XP gösterilir.',detail).className='muted';
-  for(let r of a.completed)el('p','✓ '+r.title+' · '+r.correct+'/'+r.total+' doğru',detail);
+  for(let r of a.completed)el('p','✓ '+r.title+' · '+(r.mode==='tangram'?'Tamamlandı · '+r.seconds+' sn':r.correct+'/'+r.total+' doğru'),detail);
   if(!a.completed.length)el('p','Cevap etkinliği kaydedildi; bu gün tamamlanan çalışma yok.',detail).className='muted'
  }
  if(parentMode)btn('Veli paneline dön',()=>admin()).className='secondary-button'
@@ -1010,7 +1014,8 @@ function examResultScreen(r,previousBadges=null){
  r.answers.forEach((a,i)=>{let ref=resolveQuestion(a),details=el('details');details.className='exam-solution';details.open=a.outcome!=='correct';el('summary','Soru '+(i+1)+' · '+(a.outcome==='timeout'?'Boş':a.outcome==='correct'?'Doğru':'Yanlış')+' · '+reviewTime(a.elapsed),details);let box=el('article',null,details);box.className='review-item';function fill(){if(box.children.length)return;if(ref){let q=ref.question;el('p',q.prompt,box);if(q.memory)renderMemoryPreview(q,box);if(q.visual){let preview=el('div',null,box);preview.className='review-preview';visual(q.visual,preview)}let grid=el('div',null,box);grid.className='exam-answer-grid';let order=r.orders[i]||q.options.map((_,j)=>j);order.forEach((orig,j)=>{let opt=el('div',null,grid);opt.className='exam-answer '+(orig===q.answer?'exam-correct':orig===a.original?'exam-wrong':'');el('strong',LETTERS[j],opt);let art=el('div',null,opt);visual(q.options[orig],art,bounds(q.options))});let explanation=q.explanation||'Doğru seçeneğin görselini incele.';if(order.some((x,j)=>x!==j))explanation=explanation.replace(/\b(?:[A-F])\s*(?:şıkkı|seçeneği|şık|seçenek)(?:dir|dır|dur|dür)?/gi,'doğru seçenek');el('p',explanation,box);if(a.outcome!=='correct')btn('Tekrar çöz',()=>startReview([ref],false),box)}else el('p','Kaynak soru paketi kaldırılmış. Sonuç kaydı korunuyor.',box)}if(details.open)fill();else details.addEventListener('toggle',()=>{if(details.open)fill()})});
  btn('Sınav geçmişim',examHistory);btn('Ana sayfaya dön',home).className='secondary-button'
 }
-function renderCognitive(parent,days){
+function renderCognitive(parent,days,parentMode=false){
+ if(parentMode)return renderParentRadar(parent,days);
  let box=el('section',null,parent);box.className='analysis-card';el('h2','Beş bilişsel alan',box);let seen=new Set(),rows=new Map(AREAS.map(a=>[a[0],{n:0,c:0}]));
  for(let e of periodEvents(days)){if(e.mode==='review'||seen.has(contentKey(e.key)))continue;seen.add(contentKey(e.key));let v=rows.get(areaForRecord(e));if(v){v.n++;v.c+=e.outcome==='correct'}}
  if(!days)for(let r of legacyRows()){let k=contentKey(r.key);if(seen.has(k))continue;seen.add(k);let v=rows.get(areaForRecord(r));if(v){v.n++;v.c+=r.correct/r.attempts}}
@@ -1022,5 +1027,27 @@ function renderCognitive(parent,days){
  AREAS.forEach((a,i)=>{let v=vals[i];if(v.n)renderBar(box,a[1],v.c/v.n,v.n,0);else el('p',a[1]+' · henüz veri yok',box).className='muted'});el('p','İlk bağımsız yanıtlar kullanılır; eski toplamlarda tahmini oran kullanılır. Üç sorudan az veri sınırlıdır; eksik alan sıfır puan sayılmaz. Bu grafik zekâ ölçümü değildir.',box).className='muted'
 }
 
+function radarStats(from=0,to=Infinity,withLegacy=false){
+ let vals=AREAS.map(a=>({area:a[0],n:0,c:0})),seen=new Set();
+ for(let e of events().slice().sort((a,b)=>a.date-b.date)){if(e.date<from||e.date>=to||e.mode==='review'||seen.has(contentKey(e.key)))continue;let v=vals.find(v=>v.area===areaForRecord(e));if(v){seen.add(contentKey(e.key));v.n++;v.c+=e.outcome==='correct'}}
+ if(withLegacy)for(let r of legacyRows()){let k=contentKey(r.key),v=vals.find(v=>v.area===areaForRecord(r));if(v&&!seen.has(k)){seen.add(k);v.n++;v.c+=r.correct/r.attempts}}return vals
+}
+function renderParentRadar(parent,days){
+ let box=el('section',null,parent);box.className='analysis-card parent-radar';el('h2','Bilişsel gelişim haritası',box);
+ let now=Date.now()+1,span=days*86400000,vals=radarStats(days?now-span:0,now,!days),prev=days?radarStats(now-2*span,now-span):null;
+ el('p',days?'Son '+days+' gün ile önceki '+days+' gün · ilk bağımsız yanıtlar.':'Tüm zamanlar · tarihli ilk bağımsız yanıtlar ve mevcut eski toplam tahminleri.',box).className='muted';
+ let ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 400 300');svg.setAttribute('class','cognitive-radar');svg.setAttribute('role','img');svg.setAttribute('aria-label','Beş alan; karşılaştırılabilir veri olan eksenler işaretli');box.append(svg);
+ const pt=(i,r)=>[200+96*r*Math.sin(i*2*Math.PI/5),145-96*r*Math.cos(i*2*Math.PI/5)];
+ function shape(tag,attrs,txt){let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt!==undefined)e.textContent=txt;svg.append(e)}
+ for(let r of [.2,.4,.6,.8,1])shape('polygon',{points:AREAS.map((_,i)=>pt(i,r).join(',')).join(' '),fill:'none',stroke:'#d1dceb'});
+ for(let i=0;i<5;i++){let [x,y]=pt(i,1),[lx,ly]=pt(i,1.48);shape('line',{x1:200,y1:145,x2:x,y2:y,stroke:'#d1dceb'});shape('text',{x:lx,y:ly+7,'text-anchor':'middle','font-size':12,fill:'#344d68'},['Görsel','Uzamsal','Bellek','Sayısal','Sözel'][i])}
+ function plot(rows,color,dash){if(!rows)return;let ready=rows.map(v=>v.n>=3);if(ready.every(Boolean))shape('polygon',{points:rows.map((v,i)=>pt(i,v.c/v.n).join(',')).join(' '),fill:color+'20',stroke:color,'stroke-width':2.2,'stroke-dasharray':dash});else for(let i=0;i<5;i++){let j=(i+1)%5;if(ready[i]&&ready[j]){let [x1,y1]=pt(i,rows[i].c/rows[i].n),[x2,y2]=pt(j,rows[j].c/rows[j].n);shape('line',{x1,y1,x2,y2,stroke:color,'stroke-width':2,'stroke-dasharray':dash})}}rows.forEach((v,i)=>{if(ready[i]){let [cx,cy]=pt(i,v.c/v.n);shape('circle',{cx,cy,r:4,fill:color,stroke:'white','stroke-width':1})}})}
+ plot(prev,'#9b79d2','5 4');plot(vals,'#3979ca','none');
+ let legend=el('div',null,box);legend.className='radar-legend';el('span','● Güncel dönem',legend);if(prev)el('span','● Önceki dönem',legend);
+ for(let i=0;i<5;i++){let a=AREAS[i],v=vals[i],q=prev?.[i],row=el('div',null,box);row.className='radar-row';el('strong',a[1],row);let detail=el('span',v.n>=3?'%'+Math.round(100*v.c/v.n)+' · '+v.n+' farklı soru':v.n+' soru · yetersiz veri',row);if(q&&q.n>=3&&v.n>=3){let n=Math.round(100*v.c/v.n)-Math.round(100*q.c/q.n);el('small','Önceki %'+Math.round(100*q.c/q.n)+' ('+q.n+') · '+(n>0?'+':'')+n+' yüzde puan',row)}else if(prev)el('small','Önceki dönem: '+(q.n>=3?'%'+Math.round(100*q.c/q.n):'yetersiz veri')+' · '+q.n+' soru',row)}
+ let valid=vals.filter(v=>v.n>=3).sort((a,b)=>b.c/b.n-a.c/a.n);if(valid.length){let top=valid[0],low=valid.at(-1);el('p','Desteklenen veri içinde en yüksek doğruluk: '+areaLabel(top.area)+'.',box);if(valid.length>1&&low.c/low.n<.8)el('p','Pekiştirme önerisi: '+areaLabel(low.area)+'.',box)}else el('p','Karşılaştırma için her alanda en az üç farklı soru gerekir.',box);
+ el('p','Eksik veri sıfır kabul edilmez. Farklı soru içerikleri ve zorluklar eşdeğer olmayabilir; grafik zekâ puanı veya sınav sonucu tahmini değildir.',box).className='muted';
+}
+if(typeof NovaTangram!=='undefined')NovaTangram.init({main,el,btn,clear,home,select:makeSelect,data:()=>data,save,day:()=>localDay(Date.now()),dateDay:localDay,lock:lockNav,profile:ensureProfile,error:showError,begin:(exit,visibility)=>{session={mode:'tangram'};quizPause=exit;quizVisibility=visibility},end:()=>{session=null;quizPause=quizVisibility=null}});
 const updateButton=$('#update'), updateStatus=$('#updateStatus');
 if('serviceWorker' in navigator){let reg;const hadController=!!navigator.serviceWorker.controller;let changed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController){changed=true;updateStatus.textContent='Yeni sürüm hazır. Güncelle düğmesine dokunun.';}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{reg=r;return r.update()}).catch(()=>{updateStatus.textContent='Güncelleme kontrolü yapılamadı.'});updateButton.onclick=async()=>{if(!navigator.onLine){updateStatus.textContent='İnternet bağlantısı gerekli.';return}if(session){updateStatus.textContent='Önce çalışmanı kaydedip çık.';return;}try{if(reg)await reg.update();location.replace('./?refresh='+Date.now())}catch(e){updateStatus.textContent='Güncelleme başarısız: '+e.message}}}else updateButton.hidden=true;login();

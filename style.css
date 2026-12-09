@@ -216,3 +216,44 @@ main:not(.quiz){max-width:1040px;border:1px solid #e1e9f3;box-shadow:0 10px 36px
 .stat-correct{font-weight:700;color:#187442}.stat-wrong{font-weight:700;color:#a33e43}
 .exam-type-row .skill-track>span{background:#3979ca}
 @media(max-width:530px){.personal-recommendation,.exam-trend-row{flex-direction:column;align-items:stretch}.personal-recommendation button,.exam-trend-row button{width:100%}}
+
+/* v1.4 independent tablet-friendly tangram atelier */
+.tg-hub,.tg-play{max-width:1160px;margin:auto;padding:12px;}
+.tg-hero{display:grid;grid-template-columns:minmax(120px,180px) 1fr;gap:10px 20px;align-items:center;background:#fff;border:1px solid #d6e0f2;border-radius:20px;padding:20px;box-shadow:0 8px 20px #172d4d0c}
+.tg-hero h2{grid-column:1/-1;margin:0;color:#364b80}
+.tg-hero .tg-thumb{grid-row:2/5;width:100%;max-height:150px;background:#eef2fb;border-radius:12px}
+.tg-hero p{margin:0}
+.tg-hero button{justify-self:start;min-width:150px;background:#237b66}
+.tg-task-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:9px}
+.tg-task{background:#f1f4fa;border:1px solid #d6dfeb;color:#52617d;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;min-height:108px;border-radius:12px;box-shadow:none}
+.tg-task .tg-thumb{width:68px;height:68px;max-width:100%}
+.tg-task small{font-size:11px;color:inherit}
+.tg-task.tg-open{background:#ece8ff;border-color:#9c92df;color:#5143a1;opacity:1}
+.tg-task.tg-done{background:#dff4e8;border-color:#91caae;color:#1d7352}
+.tg-play-top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;color:#41547a}
+.tg-play-top span{font-weight:800;color:#167554;background:#e2f7ee;padding:6px 12px;border-radius:99px}
+.tg-board{max-height:calc(100dvh - 225px);display:flex;justify-content:center;align-items:center;min-height:180px}
+.tg-svg{display:block;max-width:100%;width:100%;max-height:calc(100dvh - 225px);touch-action:none;user-select:none;overflow:visible}
+.tg-svg .tg-piece{cursor:grab;touch-action:none;outline:none}
+.tg-svg .tg-piece:active{cursor:grabbing}
+.tg-svg .tg-piece:focus{stroke:#174ca2;stroke-width:.13}
+.tg-controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:8px}
+.tg-controls button{font-size:clamp(12px,1.8vw,15px);min-height:44px;margin:0;padding:5px 7px;line-height:1.15;background:#e7ebfc;color:#38468c;box-shadow:none;white-space:normal}
+.tg-controls button:nth-child(4){background:#fff3d7;color:#916016}
+.tg-controls button:last-child{background:#2d846c;color:white}
+.tg-message{font-size:13px;text-align:center;color:#52617d;margin:5px 0}
+.tg-admin-row{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.tg-admin-row button{background:#a83f49}
+.parent-radar .cognitive-radar{max-width:560px;display:block;width:100%;margin:auto}
+.radar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font-size:.95rem;margin-bottom:12px}
+.radar-legend span:first-child{color:#3979ca}.radar-legend span:nth-child(2){color:#8061b6}
+.radar-row{display:grid;grid-template-columns:minmax(140px,1fr) auto;gap:4px 12px;border-bottom:1px solid #dfe7f2;padding:10px 0}
+.radar-row small{grid-column:1/-1;color:#64748b}
+@media(max-width:640px){.tg-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.tg-board,.tg-svg{max-height:none}.tg-hero{grid-template-columns:100px 1fr;padding:12px}.tg-task-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:520px) and (orientation:landscape){.tg-play h1{font-size:18px;margin:3px 0}.tg-play{padding:5px 10px}.tg-board,.tg-svg{max-height:calc(100dvh - 180px)}.tg-play-top{margin:2px 0}.tg-controls button{min-height:36px}.tg-message{margin:2px 0}}
+.tg-task-lock{font-size:29px;display:grid;place-items:center;width:68px;height:68px}
+main.tg-play:not(.quiz){max-width:1160px;margin:6px auto;padding:8px 12px;border-radius:14px}
+main.tg-hub:not(.quiz){max-width:1160px;margin:12px auto;padding:16px}
+.tg-play h1{font-size:clamp(18px,3vw,24px);margin:0 0 6px}
+@media(max-width:640px){main.tg-play:not(.quiz){margin:4px;padding:6px}.tg-play .tg-board{min-height:100px}}
+@media(max-height:520px) and (orientation:landscape){main.tg-play:not(.quiz){padding:4px 8px;margin:2px auto}.tg-play h1{font-size:18px}}
