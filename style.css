@@ -185,3 +185,34 @@ main:not(.quiz){max-width:1040px;border:1px solid #e1e9f3;box-shadow:0 10px 36px
 @media(orientation:landscape){.quiz.exam-quiz:not(.no-picture):not(.memory-study){grid-template-rows:auto auto minmax(0,1fr) min-content auto}}
 @media(max-width:650px){.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.home-tile,.home-tile.primary-tile{grid-column:span 1}.home-tile.primary-tile{padding:15px 10px;min-height:132px;grid-template-columns:1fr;grid-template-areas:"icon" "title" "desc";gap:4px}.primary-tile .tile-icon{font-size:30px}.primary-tile strong{font-size:18px}.primary-tile small{font-size:12px}.home-tile{min-height:90px}.special-exam{grid-template-columns:1fr}.special-exam button{grid-column:1;grid-row:auto}.exam-answer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-height:460px) and (orientation:landscape){.quiz.memory-study{grid-template-rows:auto auto minmax(0,1fr) min-content auto}.quiz.exam-quiz .controls button{min-height:34px}}
+
+/* v1.3: skill achievements and a compact, tablet-friendly exam report */
+.badge-tier{font-size:11px;font-weight:750;border-radius:999px;padding:3px 10px;border:1px solid transparent;line-height:1.3}
+.tier-bronze{background:#f5e4d5;color:#804a26;border-color:#e7b996}
+.tier-silver{background:#e7edf5;color:#45566c;border-color:#bfcddd}
+.tier-gold{background:#fff3c6;color:#805c08;border-color:#e4c55f}
+.tier-diamond{background:#e6f3ff;color:#225a94;border-color:#95c5ec}
+.badge-progress{width:100%;height:8px;border-radius:999px;background:#dfe7ee;overflow:hidden}
+.badge-progress>span{height:100%;display:block;background:#3979ca;border-radius:999px}
+.earned .badge-progress>span{background:#288653}
+.favorite-rack{display:flex;justify-content:center;gap:9px;margin:5px 0 2px}
+.favorite-rack span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#fff6dc;border:1px solid #f0cf83;font-size:23px}
+.favorite-choice{background:#f7fafc;color:#142c46;border:2px solid #dce5ef;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:12px 8px;min-height:92px;margin:0}
+.favorite-choice span{font-size:32px}.favorite-choice strong{font-size:14px}
+.favorite-choice.chosen{background:#fff3cc;border-color:#c99822;box-shadow:0 0 0 2px #f7e8ac}
+.new-badges{border:2px solid #e7b747;border-radius:16px;background:#fff8df;padding:14px;text-align:center;animation:badge-pop .4s ease-out}
+.new-badges h2{color:#79560b}.new-badges p{margin:4px;font-weight:750}
+@keyframes badge-pop{from{transform:scale(.97);opacity:.6}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.new-badges{animation:none}}
+.personal-recommendation,.exam-trend-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #dce5ef;border-radius:12px;padding:10px;margin:8px 0;background:#f7fafc}
+.personal-recommendation>div,.exam-trend-row>div{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.personal-recommendation small,.exam-trend-row small{color:#506680;font-size:12px}
+.personal-recommendation button,.exam-trend-row button{width:auto;flex-shrink:0;margin:0}
+.exam-comparison{background:#edf4ff;border:1px solid #c4d9f1;border-radius:12px;padding:12px;margin-top:12px}
+.exam-comparison p{margin:6px 0}
+.exam-type-row{padding:10px 0;border-bottom:1px solid #e0e8f0}
+.exam-type-row:last-child{border-bottom:0}
+.exam-type-counts{display:flex;flex-wrap:wrap;gap:6px 11px;margin:6px 0;color:#476078;font-size:13px}
+.stat-correct{font-weight:700;color:#187442}.stat-wrong{font-weight:700;color:#a33e43}
+.exam-type-row .skill-track>span{background:#3979ca}
+@media(max-width:530px){.personal-recommendation,.exam-trend-row{flex-direction:column;align-items:stretch}.personal-recommendation button,.exam-trend-row button{width:100%}}

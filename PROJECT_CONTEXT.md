@@ -1,6 +1,6 @@
 # NOVA-07 — Proje hafızası
 
-Güncel sürüm: **1.2**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
+Güncel sürüm: **1.3**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
 
 ## Dosyalar ve dağıtım
 
@@ -15,7 +15,7 @@ Güncel sürüm: **1.2**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çe
 ## Veri ve güvenlik
 
 - IndexedDB: nova07-private / vault; kayıt anahtarı nova07.v1, cihaz anahtarı nova07.device-key. v0.8+ AES-GCM non-extractable cihaz anahtarı. Eski parolalı kayıtlar tek seferlik geçişle açılır.
-- Öğrenci mevcut 24 simgeden PIN gerekmeksizin seçim yapabilir; yalnızca avatar alanı değişir. Profil adı, sıfırlama ve diğer yönetim işlemleri veli panelinde kalır. Fotoğraf yükleme yoktur.
+- Öğrenci mevcut 48 simgeden PIN gerekmeksizin seçim yapabilir; yalnızca avatar alanı değişir. Profil adı, sıfırlama ve diğer yönetim işlemleri veli panelinde kalır. Fotoğraf yükleme yoktur.
 - Veli paneli 6 rakamlı PIN (PBKDF2 600000). PIN, genel uygulama girişi değildir; teknik erişime karşı ayrı bir güvenlik sınırı değildir.
 - Taşınabilir yedek: ayrı en az 8 karakter parola, rastgele salt/IV, PBKDF2-SHA-256 600000, AES-256-GCM. Yedek şeması v:1, salt, iv, cipher. Geri yükleme mevcut kayıtları onay sonrası atomik değiştirir; cihazın PIN'i ve cihaz anahtarı korunur. Yedek parola kaybolursa şifre çözülemez. Yedek dosyasını halka açık depoya yükleme.
 - Yerel verinin silinmesi/kaybı ancak alınmış yedekle geri döndürülebilir. Süre işaretleyicisi localStorage'da sadece opak oturum kimliği, soru sıra numarası ve geçen süreyi içerir; soru/cevap/kişisel veri içermez.
@@ -78,3 +78,13 @@ Eski v0.4+ paketleri çalışır. Örnek v1.1 yapı (tamamen temsili):
 - Radar: ilk bağımsız soru yanıtı, v1.0 eski toplamı tüm zamanlar için tahmin; ölçülmeyen alan sıfır kabul edilmez. Bilişsel alan N değeri ve düşük veri uyarısı. Zekâ ölçümü veya tanılama değildir.
 - Mevcut IndexedDB, PIN, profil, XP, 24 rozet ve 24 avatar, eski geçmiş kayıtları korunur. Sınav sonuçları ve oturumları şifreli yedek şemasına eklenir; tam profil sıfırlama bunları da siler. Yedekler önceki v1.1'e geri dönmek için kullanılmamalıdır.
 - Doğrulama: Node sözdizimi, dört eski otomatik regresyon grubu (Test 1–10 paketleri dahil), yeni sınav/karma/özel paket/hatırlama/finalizasyon/yeniden açılış/PIN-yedek doğrulama senaryoları. Fiziksel Android/PWA görsel doğrulaması kurulum sonrası yapılmalıdır; bu ortamda tarayıcı ikilisi mevcut değildi.
+
+
+## v1.3 ek sözleşme ve davranış
+
+- V13_JSON_STANDARD.md güncel şemadır. Eski paket kimlikleri ve legacy memory.stimulus imzaları değişmez. memory.frames yeni sıralı görsel formatıdır; ses yoktur.
+- Görsel hazırlık: mevcut soru ve hafıza karelerinin ön-decode işlemi, montajlı img decode, iki requestAnimationFrame bekleme. Süre ilk çizim sonrasında açılır. Sonraki soru boş zaman fırsatında hazırlanır; görsel önbelleği 24 öğe / 12 milyon piksel sınırına tabidir. Hazırlık başarısızsa yeniden deneme mümkündür.
+- Yeni gerçek sınav sorusu opened/deadline sıfır olarak şifreli kaydedilir, açılış saati çizimden sonra başlar. localStorage'da yalnız opak oturum kimliği/sıra/zaman işareti; yeniden yükleme açık sorunun kesin bitişini korur. Yanıt süresi hafıza gösterimi hariçtir. Normal çalışmada da cevap süresi ayrı ölçülür; taslak gösterim ilerlemesi korunur.
+- 48 kategorili avatar, 48 rozet. İlk 24'ün kimliği ve kazanımları korunur; tarihi bilinmeyen eski kazanımlara tarih uydurulmaz. Üç favori, ilerleme, kademe, kazanım tarihi. Aynı soru/deneme ile yapay rozet ilerlemesi engellenir. Kazanılmış rozetler XP sıfırlamayla silinmez, tam profil sıfırlamada silinir. Fotoğraf yükleme yok.
+- Deneme grafikleri son 12 tamamlanan çalışmanın başarı ve cevap süresini gösterir. Aynı içerik karşılaştırması içerik parmak izine dayanır; farklı soru güçlükleri eşdeğer varsayılmaz. Rapor doğru/yanlış/boş, ortalama süre, tür ve tekil soru analizi, uygun tekrar ve çalışma önerisi içerir. Öneriler bağımsız soru yanıtları ve yeterli veri üzerinden şekillenir; resmî tanı veya sınav kazanma tahmini değildir.
+- Otomatik testler eski kayıt ve paket göçü, gerçek PNG paketleri, şifreli yedek, eski ve yeni rozetler, favoriler, zamanlama, sıralı gösterim, sınav raporu ve geri alma senaryoları. Fiziksel Android/PWA kontrolü kullanıcı cihazında yapılmalıdır.

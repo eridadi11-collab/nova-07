@@ -1,5 +1,14 @@
 # NOVA-07 — Sürüm geçmişi
 
+## v1.3 — 2026-12-09
+
+- Görsel yükleme, çizim ve kayıt gecikmelerinden bağımsız hafıza zamanlaması; yeni sıralı gösterim.
+- Sınırlı görsel önbelleği, sonraki soruyu boş zamanda hazırlama, çözüm görsellerini gerektiğinde açma.
+- 48 hazır profil simgesi (kategorili) ve 48 başarı rozeti; ilk 24'ün kimlikleri korunur. Rozet seviyeleri, ilerleme, kazanılma tarihi, üç favori ve başarı bildirimi.
+- Denemeler arası başarı/süre grafikleri, aynı içerik karşılaştırması, soru türü ve tekil soru raporu, kişiselleştirilmiş çalışma önerileri.
+- Eski paketler, yerel şifreli kayıtlar, XP, yanlış defteri ve takvim korunur. XP sıfırlama kazanılmış rozetleri silmez.
+- Yeni hafıza şeması ve geriye uyumluluk, gecikmeli kayıt/görsel, çok aşamalı hafıza, rozetler ve analiz otomatik testleri.
+
 ## v1.2 — 2026-12-09
 
 - Yeni mavi/mor ana ekran, büyük çalışma ve sınav kartları, beş bilişsel alan filtresi.
