@@ -1,6 +1,6 @@
 # NOVA-07 — Proje hafızası
 
-Güncel sürüm: **1.4**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
+Güncel sürüm: **1.4.1**. Statik HTML/CSS/JavaScript, GitHub Pages üzerinde çevrimdışı kullanılabilir PWA. Sunucu, harici hizmet, harici grafik kütüphanesi veya hesap gerektirmez. Soru paketleri ve kullanıcı kayıtları depoya konmaz.
 
 ## Dosyalar ve dağıtım
 
@@ -98,3 +98,10 @@ Eski v0.4+ paketleri çalışır. Örnek v1.1 yapı (tamamen temsili):
 - Tangram takvime ayrı çalışma türü olarak girer, normal test ve sınav istatistiklerini değiştirmez. Veli raporunda tamamlanan, ipucusuz görevler, kayıtlı aktif süre, zorluk ve çalışma günü sayıları.
 - Veli raporu varsayılan son 30 gün; 7/30/90 gün ve tüm zamanlar. Güncel ve önceki eş uzunluktaki dönemler, en az 3 farklı bağımsız soru (ilk döneme ait yanıt), veri yoksa eksen noktası çizilmez. Tüm zamanlarda eski toplamlar tahmin olarak alınır, önceki dönem çizilmez. Zekâ puanı veya sınav kazanma tahmini yok.
 - Testler: v1.3 regresyon grupları, geometrik paket doğrulaması, eş parçalı alternatif çözüm, kaydedilen günlük görev, sürükle-bırak simüle pointer olayları, otomatik hizalama, XP bir kez, kayıt başarısızlığı geri alma, günlük geçiş, profil sıfırlama, takvim ve yedek. Fiziksel Android/tablet görsel ve dokunma testi henüz yapılmadı.
+
+
+## v1.4.1 düzeltmesi
+
+- Tangramın eski kenar/köşe mıknatısı doğru yönlendirilmiş parçayı yanlış yakındaki kenara çekebiliyordu. Yeni motor aynı ölçü, yön ve biçimde yakın hedef yuvayı (0.52 geometrik birim) önceliklendirir. Tamamlanmış alternatif çözüm aynen kabul edilir; mevcut tüm parçalar birer farklı uyumlu hedefe yakınsa kesin çözüm kontrolü ile birlikte hizalanabilir. Yanlış yön, eksik parça veya çakışan iki parça otomatik doğru sayılmaz.
+- Kaydedilmiş yarım görev açıldığında da tamamlanmaya yakın geçerli yerleşim denetlenir. Yeşil çizgi tam yerleşimi gösterir; ayrıca Kontrol et düğmesi ile kontrol ve kayıt tekrar denenebilir.
+- İlk tangram paketinin JSON'u değişmez. Şifreli kayıt, ilerleme, günlük hak ve XP korunur. Fiziksel cihaz kontrolü kullanıcı tarafından yapılmalıdır.

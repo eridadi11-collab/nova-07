@@ -257,3 +257,8 @@ main.tg-hub:not(.quiz){max-width:1160px;margin:12px auto;padding:16px}
 .tg-play h1{font-size:clamp(18px,3vw,24px);margin:0 0 6px}
 @media(max-width:640px){main.tg-play:not(.quiz){margin:4px;padding:6px}.tg-play .tg-board{min-height:100px}}
 @media(max-height:520px) and (orientation:landscape){main.tg-play:not(.quiz){padding:4px 8px;margin:2px auto}.tg-play h1{font-size:18px}}
+
+/* v1.4.1 – accessible final check, aligned part borders */
+.tg-controls{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tg-controls button:nth-child(6){background:#dff5e9;color:#176f4b}
+@media(max-width:640px){.tg-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}

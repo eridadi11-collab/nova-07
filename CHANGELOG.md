@@ -1,5 +1,12 @@
 # NOVA-07 — Sürüm geçmişi
 
+## v1.4.1 — 2026-12-10
+
+- Tangram yerleştirme düzeltmesi: tek köşe yerine tüm parçanın geometrisini eşleyen hedef yuva öncelikli mıknatıslama.
+- Tamamlanmaya yakın eski yarım görevlerde yedi farklı uyumlu yuvaya toplu hizalama; yine kesin çakışma ve hedef alan kontrolü yapılır. Yanlış yön ve aynı yuvaya iki parça kabul edilmez.
+- Doğru yerleşen parçalar yeşil kenarla gösterilir. Kontrol et düğmesi eklendi.
+- İlk 20 görevde 2500 küçük konum farkıyla sürükleme testi, 3. görev eski taslak kurtarma, başarısız kayıt ve tekrar testleri geçti. Paket ve görev kimlikleri, normal soru ve profil verileri değişmedi.
+
 ## v1.4 — 2026-12-10
 
 - Bağımsız Tangram Atölyesi: sürükle-bırak, dokunarak yerleştirme, 45° döndürme, yansıtma, geri alma, ipucu ve otomatik hizalama.
