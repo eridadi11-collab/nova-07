@@ -139,8 +139,158 @@ const NovaWorkshops=(()=>{
    choices.forEach((o,i)=>{let b=button(grid,'',()=>{if(done)return;selected=i;buttons.forEach((b,j)=>pressed(b,j===i));check.disabled=false},'ws-choice');b.setAttribute('aria-label',letters[i]+' seçeneği');html('span',b,letters[i],'ws-letter');art(b,o,scale);buttons.push(b)})
   }next()
  }
- function comparison(){
-  let root=screen('Benzeme–Benzememe Atölyesi','ws-compare');html('p',root,'Şekiller dönebilir; renklerin ve karelerin birbirlerine göre yeri değişmez.','ws-lead');
+ // v1.6.1: unscored, freely editable comparison laboratory.
+ const labAngle=a=>((a%360)+360)%360;
+ const labClamp=v=>Math.max(-2.5,Math.min(2.5,Math.round(v*4)/4));
+ const labClone=c=>c.map(p=>({...p}));
+ const labShape=(cells,angle=0)=>({cells:labClone(cells),angle:labAngle(angle),dx:0,dy:0});
+ const LAB_BASE=[{x:0,y:0,c:3},{x:1,y:0,c:4},{x:2,y:0,c:3},{x:0,y:1,c:3},{x:0,y:2,c:3}];
+ function labSample(kind='turn'){
+  let a=labClone(LAB_BASE),b=labClone(a),angle=135;
+  if(kind==='mirror')b=reflect(a);
+  if(kind==='color'){b[1].c=3;b[0].c=4}
+  if(kind==='shape')b=[{x:0,y:0,c:3},{x:1,y:0,c:4},{x:2,y:0,c:3},{x:1,y:1,c:3},{x:1,y:2,c:3}];
+  return [labShape(a),labShape(b,angle)]
+ }
+ function labCenterPoints(o){
+  const rad=o.angle*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad);
+  return centered(o.cells).map(p=>{let x=p.x+.5,y=p.y+.5;return {x:x*co-y*si+o.dx,y:x*si+y*co+o.dy,c:p.c}})
+ }
+ function labDifference(a,b,tol=.045){
+  let aa=labCenterPoints(a),bb=labCenterPoints(b),parallel=Math.abs((a.angle-b.angle)%90)<1e-7;
+  // Squares must have parallel edges and the same color at the same center.
+  let close=(p,q)=>parallel&&p.c===q.c&&Math.hypot(p.x-q.x,p.y-q.y)<=tol;
+  let missingA=aa.filter(p=>!bb.some(q=>close(p,q))),missingB=bb.filter(p=>!aa.some(q=>close(p,q)));
+  return {exact:aa.length>0&&bb.length>0&&!missingA.length&&!missingB.length,missingA,missingB}
+ }
+ function labMatch(a,b){
+  if(!a.cells.length||!b.cells.length)return {kind:'empty',quarter:0,angle:b.angle};
+  const exact=equivalent(a.cells,b.cells),outline=canonical(a.cells,true)===canonical(b.cells,true);
+  let kind=exact?'same':equivalent(a.cells,reflect(b.cells))?'mirror':outline?'color':a.cells.length!==b.cells.length?'count':'shape';
+  // Compare in A's own grid. Search rotations and translations; even differently
+  // sized shapes get the largest possible overlapping outline, then color matches.
+  const ac=normalize(a.cells),am=new Map(ac.map(p=>[p.x+','+p.y,p.c]));
+  const dims=c=>[Math.max(...c.map(p=>p.x))+1,Math.max(...c.map(p=>p.y))+1];
+  let [aw,ah]=dims(ac),rad=a.angle*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad);
+  let best={score:-Infinity,quarter:0,angle:b.angle,dx:b.dx,dy:b.dy};
+  for(let k=0;k<4;k++){
+   let c=rotate(b.cells,k),[bw,bh]=dims(c),angle=labAngle(a.angle+90*k),shifts=new Set(['0,0']);
+   for(let p of ac)for(let q of c)shifts.add((p.x-q.x)+','+(p.y-q.y));
+   for(let shift of shifts){let [x,y]=shift.split(',').map(Number),lx=x+(bw-aw)/2,ly=y+(bh-ah)/2;
+    let dx=a.dx+lx*co-ly*si,dy=a.dy+lx*si+ly*co;
+    if(Math.abs(dx)>2.50001||Math.abs(dy)>2.50001)continue;
+    let overlap=0,colorHits=0;for(let q of c){let color=am.get((q.x+x)+','+(q.y+y));if(color!==undefined){overlap++;if(color===q.c)colorHits++}}
+    let full=colorHits===ac.length&&colorHits===c.length;
+    let distance=Math.min(labAngle(angle-b.angle),labAngle(b.angle-angle));
+    let score=(full?100000:0)+overlap*100+colorHits-Math.hypot(lx,ly)/100-distance/100000;
+    if(score>best.score)best={score,quarter:k,angle,dx:Math.abs(dx)<1e-9?0:dx,dy:Math.abs(dy)<1e-9?0:dy};
+   }
+  }
+  return {...best,kind}
+ }
+ const labReason={same:'Aynı şekil: döndürme ve kaydırma ile renkler de tam eşleşir.',mirror:'Ayna görüntüsü: yalnızca döndürmek ve kaydırmak yetmez.',color:'Dış biçim aynı; renkli karelerin yeri veya rengi farklı.',count:'Birim kare sayıları farklı.',shape:'Karelerin dizilişi farklı; döndürmek yeterli değil.',empty:'İki şekle de en az bir kare ekle.'};
+ const LAB_LESSONS=[
+  ['turn','1 · Döndürme','B şeklini 45° adımlarla çevir ve A ile üst üste getir. Eğik görünmesi farklı olduğu anlamına gelmez.'],
+  ['mirror','2 · Ayna görüntüsü','B’yi döndürmeyi dene. Sonra Ayna düğmesini kullan. Yansıma ve döndürmenin farkını keşfet.'],
+  ['color','3 · Renkli kare','Önce dış şekilleri hizala. Pembe karenin köşede mi yoksa kolda mı olduğuna dikkat et.'],
+  ['shape','4 · Karelerin dizilişi','Kare sayısı eşit olsa da bağlantıları farklı olabilir. Eşleştirip kırmızı halkaları incele.']
+ ];
+ function comparisonTabs(root,mode,session){
+  let bar=html('nav',root,'','ws-segment lab-tabs');bar.setAttribute('aria-label','Atölye bölümleri');
+  for(let [k,label,action] of [['sim','Simülatör',()=>comparisonLab(session,false)],['guide','Rehberli öğrenme',()=>comparisonLab(session,true)],['practice','Alıştırmalar',()=>comparisonPractice(session)]]){
+   let b=button(bar,label,action);pressed(b,k===mode);
+  }
+ }
+ function comparison(){comparisonLab({sim:labSample(),guide:labSample(),lesson:'turn',simCount:2,simIndex:1,guideIndex:1},false)}
+ function comparisonLab(session,guide){
+  let shapes=guide?session.guide:session.sim,count=guide?2:session.simCount,index=guide?session.guideIndex:Math.min(session.simIndex,count-1),ink=3,checked=false;
+  let root=screen('Benzeme–Benzememe Atölyesi','ws-lab');comparisonTabs(root,guide?'guide':'sim',session);
+  html('p',root,guide?'Hazır örnekleri adım adım keşfet. Süre ve puan yok.':'Şekilleri kendin çiz, ayrı ayrı döndür ve aynı olup olmadığını keşfet.','ws-lead');
+  let toolbar=html('div',root,'','ws-toolbar lab-toolbar'),countBar=html('div',toolbar,'','ws-segment'),presets=html('div',toolbar,'','ws-segment');
+  let lessonText=html('p',root,'','lab-tip');lessonText.hidden=!guide;
+  function setIndex(i){index=i;if(guide)session.guideIndex=i;else session.simIndex=i;checked=false;render()}
+  function setCount(n){count=n;session.simCount=n;while(shapes.length<n)shapes.push(labShape(shapes[0].cells,45*(shapes.length+1)));if(index>=n){index=n-1;session.simIndex=index}checked=false;render()}
+  let counts=[];if(!guide)for(let n of [2,4,6])counts.push([n,button(countBar,n+' şekil',()=>setCount(n))]);
+  let lessonBtns=[];for(let [id,label,tip] of LAB_LESSONS){
+   let b=button(presets,guide?label:label.replace(/^\d · /,''),()=>{
+    let sample=labSample(id);shapes.splice(0,2,...sample);
+    if(guide){session.lesson=id;session.guideIndex=1}
+    else{for(let i=2;i<shapes.length;i++)shapes[i]=labShape(sample[0].cells,45*(i+1));session.simIndex=1}
+    index=1;checked=false;render()
+   },'ws-btn ws-small');lessonBtns.push([id,b])
+  }
+  let cards=html('section',root,'','lab-cards');
+  let work=html('section',root,'','lab-work'),editPanel=html('article',work,'','lab-panel'),overlayPanel=html('article',work,'','lab-panel');
+  let editTitle=html('h2',editPanel),editHint=html('p',editPanel,'Düzenleme alanı 0° görünümündedir. Karelere dokun.','ws-note'),palette=html('div',editPanel,'','ws-palette lab-palette'),editor=html('div',editPanel,'','lab-editor');
+  let editActions=html('div',editPanel,'','ws-segment'),overlayTitle=html('h2',overlayPanel),overHint=html('p',overlayPanel,'Renkli şekli parmağınla sürükle.','ws-note'),overlay=html('div',overlayPanel,'','lab-overlay');
+  let moves=html('div',overlayPanel,'','ws-segment lab-moves'),overActions=html('div',overlayPanel,'','ws-segment'),feedback=html('p',root,'','ws-feedback lab-feedback');feedback.setAttribute('role','status');
+  let actions=html('div',root,'','ws-actions'),swatches=[];
+  for(let i of [1,2,3,4,5,6,0]){let b=button(palette,i===0?'⌫':'',()=>{ink=i;refreshPalette()},'ws-swatch');if(i)b.style.backgroundColor=COLORS[i];b.title=NAMES[i];b.setAttribute('aria-label',NAMES[i]);swatches.push([i,b])}
+  function refreshPalette(){swatches.forEach(([v,b])=>pressed(b,v===ink))}
+  const which=()=>index===0?1:index;
+  function edit(mut){mut(shapes[index]);checked=false;render()}
+  let copy=button(editActions,'A’yı kopyala',()=>edit(o=>{o.cells=labClone(shapes[0].cells);o.angle=shapes[0].angle;o.dx=o.dy=0}));
+  button(editActions,'Renk farkı',()=>edit(o=>{if(o.cells.length)o.cells[0].c=o.cells[0].c%6+1}));
+  button(editActions,'Temizle',()=>edit(o=>{o.cells=[];o.dx=o.dy=0;o.angle=0}));
+  for(let [label,dx,dy] of [['←',-.5,0],['↑',0,-.5],['↓',0,.5],['→',.5,0]]){
+   let b=button(moves,label,()=>{let o=shapes[which()];o.dx=labClamp(o.dx+dx);o.dy=labClamp(o.dy+dy);checked=false;render()});b.setAttribute('aria-label',label+' Kaydır')
+  }
+  button(moves,'Ortala',()=>{let o=shapes[which()];o.dx=o.dy=0;checked=false;render()});
+  button(overActions,'45° sola',()=>turn(which(),-45));button(overActions,'45° sağa',()=>turn(which(),45));
+  button(actions,'Karşılaştır',()=>{checked=true;render()},'ws-primary');
+  button(actions,'Otomatik eşleştir',()=>{let a=shapes[0],before=shapes.map(o=>o.angle);for(let i=1;i<count;i++){let b=shapes[i],m=labMatch(a,b);if(m.kind==='empty')continue;b.angle=m.angle;b.dx=m.dx;b.dy=m.dy}checked=true;render(before)},'ws-primary');
+  button(actions,'Konumları sıfırla',()=>{for(let i=0;i<count;i++){shapes[i].angle=0;shapes[i].dx=shapes[i].dy=0}checked=false;render()});
+  function turn(i,delta){let before=shapes.map(o=>o.angle);let raw=shapes[i].angle+delta;shapes[i].angle=labAngle(raw);before[i]=raw-delta;checked=false;render(before,i,raw)}
+  function fillCell(x,y){let o=shapes[index],p=o.cells.find(p=>p.x===x&&p.y===y);if(p&&p.c===ink||!p&&!ink)return;if(p){if(ink)p.c=ink;else o.cells=o.cells.filter(q=>q!==p)}else o.cells.push({x,y,c:ink});checked=false;render()}
+  function renderCard(o,i,before,changed,raw){
+   let card=html('article',cards,'','lab-card'+(index===i?' lab-selected':''));
+   let head=html('div',card,'','lab-card-head'),sel=button(head,'Şekil '+letters[i],()=>setIndex(i));pressed(sel,index===i);html('span',head,o.angle+'°','lab-angle');
+   let picture=html('div',card,'','lab-card-art'),s=svg(picture,'-4 -4 8 8','Şekil '+letters[i]);
+   // Equal units for ALL cards, even when differently sized.
+   node('rect',s,{x:-3.8,y:-3.8,width:7.6,height:7.6,rx:.18,fill:'#fff',stroke:'#d4e2ec','stroke-width':.05});
+   for(let p=-3;p<=3;p++)node('path',s,{d:`M${p} -3.8 V3.8 M-3.8 ${p} H3.8`,stroke:'#e3ebf2','stroke-width':.035});
+   let g=node('g',s,{transform:'rotate('+o.angle+')'});drawCells(g,o.cells,1,{'stroke-width':.055});if(before&&before[i]!==undefined&&before[i]!==o.angle){let target=i===changed?raw:o.angle;let from=before[i];if(i!==changed)target=from+((target-from+540)%360-180);animate(g,from,target,370)}
+   let controls=html('div',card,'','lab-card-controls');button(controls,'↶ 45°',()=>turn(i,-45));button(controls,'45° ↷',()=>turn(i,45));button(controls,'Ayna',()=>{o.cells=reflect(o.cells);checked=false;render()});
+   let note=html('small',card,i===0?'Referans şekil':checked?labMatch(shapes[0],o).kind==='same'?'✓ Aynı şekil':labMatch(shapes[0],o).kind==='empty'?'Boş şekil':'✕ Farklı şekil':o.cells.length+' kare','lab-card-note');
+   if(i&&checked)note.classList.add(labMatch(shapes[0],o).kind==='same'?'lab-good':'lab-diff');
+  }
+  function renderEditor(){
+   editTitle.textContent='Şekil '+letters[index]+' · Tasarla';copy.disabled=index===0;editor.replaceChildren();
+   for(let y=0;y<5;y++)for(let x=0;x<5;x++){let o=shapes[index],p=o.cells.find(p=>p.x===x&&p.y===y);let b=button(editor,'',()=>fillCell(x,y),'ws-cell');b.style.backgroundColor=COLORS[p?.c||0];b.setAttribute('aria-label',(y+1)+'. satır '+(x+1)+'. sütun, '+NAMES[p?.c||0])}
+  }
+  function renderOverlay(){
+   const i=which(),a=shapes[0],b=shapes[i];overlayTitle.textContent='A + '+letters[i]+' · Üst üste';overlay.replaceChildren();
+   let radius=Math.max(0,...[a,b].flatMap(o=>centered(o.cells).flatMap(p=>[Math.hypot(p.x,p.y),Math.hypot(p.x+1,p.y),Math.hypot(p.x,p.y+1),Math.hypot(p.x+1,p.y+1)])));
+   let extent=Math.max(5.2,Math.ceil((radius+2.8)*10)/10),side=extent*2,edge=extent-.15;
+   let s=svg(overlay,`${-extent} ${-extent} ${side} ${side}`,'Şekil A ve '+letters[i]+' üst üste karşılaştırma');s.classList.add('lab-drag-board');
+   node('rect',s,{x:-edge,y:-edge,width:edge*2,height:edge*2,rx:.23,fill:'#fff',stroke:'#bccfdd','stroke-width':.06});
+   for(let q=-Math.floor(edge);q<=Math.floor(edge);q++)node('path',s,{d:`M${q} ${-edge} V${edge} M${-edge} ${q} H${edge}`,stroke:'#e2eaf2','stroke-width':.045});
+   let ref=node('g',s,{transform:`translate(${a.dx} ${a.dy}) rotate(${a.angle})`});drawCells(ref,a.cells,1,{'stroke-width':.09,stroke:'#2873ba','fill-opacity':.84});
+   let mover=node('g',s,{transform:`translate(${b.dx} ${b.dy}) rotate(${b.angle})`});drawCells(mover,b.cells,1,{'stroke-width':.085,stroke:'#995a21','stroke-dasharray':'.18 .12','fill-opacity':.5});
+   let markers=node('g',s,{'pointer-events':'none'});html('small',overlay,'Mavi çizgi: A · Kesik çizgi: '+letters[i]+' · Kırmızı halka: fark','lab-legend');let current=html('p',overlay,'','lab-live');
+   let update=()=>{mover.setAttribute('transform',`translate(${b.dx} ${b.dy}) rotate(${b.angle})`);markers.replaceChildren();let d=labDifference(a,b);
+    if(checked){for(let p of [...d.missingA,...d.missingB])node('circle',markers,{cx:p.x,cy:p.y,r:.34,fill:'none',stroke:'#c43849','stroke-width':.11})}
+    current.textContent=d.exact?'✓ Şu anda tam üst üste eşleşiyor.':a.cells.length&&b.cells.length?'Şekilleri döndür veya kaydır.':'Önce iki şekle de kare ekle.';
+    current.className='lab-live'+(d.exact?' lab-good':'')
+   };update();
+   // Pointer capture on the SVG keeps drag working across boundaries on touch.
+   let drag=null,point=e=>{let c=s.getScreenCTM?.();if(c&&s.createSVGPoint){let p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;let q=p.matrixTransform(c.inverse());return {x:q.x,y:q.y}}let r=s.getBoundingClientRect(),z=Math.min(r.width,r.height)/side;return {x:(e.clientX-r.left-r.width/2)/z,y:(e.clientY-r.top-r.height/2)/z}};
+   mover.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;let p=point(e);drag={id:e.pointerId,x:p.x,y:p.y,dx:b.dx,dy:b.dy};s.setPointerCapture?.(e.pointerId);e.preventDefault?.()};
+   s.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;let p=point(e);b.dx=labClamp(drag.dx+p.x-drag.x);b.dy=labClamp(drag.dy+p.y-drag.y);update();e.preventDefault?.()};
+   let end=e=>{if(drag?.id!==e.pointerId)return;drag=null;try{s.releasePointerCapture?.(e.pointerId)}catch{}update()};s.onpointerup=end;s.onpointercancel=end;s.onlostpointercapture=end;
+  }
+  function render(before,changed,raw){
+   cancel();counts.forEach(([n,b])=>pressed(b,n===count));if(guide){lessonBtns.forEach(([id,b])=>pressed(b,id===session.lesson));lessonText.textContent=LAB_LESSONS.find(v=>v[0]===session.lesson)[2]}
+   cards.replaceChildren();cards.className='lab-cards lab-count-'+count;
+   for(let i=0;i<count;i++)renderCard(shapes[i],i,before,changed,raw);refreshPalette();renderEditor();renderOverlay();
+   if(checked){let a=shapes[0],same=shapes.slice(1,count).filter(b=>labMatch(a,b).kind==='same').length;feedback.textContent=(count>2?same+' / '+(count-1)+' şekil A ile aynı. ':'')+'A ve '+letters[which()]+': '+labReason[labMatch(a,shapes[which()]).kind]}
+   else feedback.textContent='A referans şekildir. Diğer şekilleri seçip düzenle, döndür, yansıt ve üst üste getir. Sonra Karşılaştır’a dokun.';
+  }
+  render()
+ }
+
+ function comparisonPractice(session){
+  let root=screen('Benzeme–Benzememe Atölyesi','ws-compare');comparisonTabs(root,'practice',session);html('p',root,'Şekiller dönebilir; renklerin ve karelerin birbirlerine göre yeri değişmez.','ws-lead');
   let toolbar=html('div',root,'','ws-toolbar'),levels=html('div',toolbar,'','ws-segment'),stat=html('span',toolbar,'','ws-stat');
   let area=html('section',root,'','ws-task'),level=2,score=0,total=0,last='',lb=[];
   for(let [k,label] of [[1,'Başlangıç'],[2,'Orta'],[3,'İleri']])lb.push([k,button(levels,label,()=>{level=k;score=total=0;next()},'ws-btn')]);
@@ -169,5 +319,5 @@ const NovaWorkshops=(()=>{
    q.options.forEach((o,i)=>{let b=button(grid,'',()=>{if(done)return;selected=i;buttons.forEach((b,j)=>pressed(b,j===i));check.disabled=false},'ws-choice');b.setAttribute('aria-label',letters[i]+' seçeneği');html('span',b,letters[i],'ws-letter');arts.push(art(b,o,scale));buttons.push(b)});
   }next()
  }
- return {init:x=>api=x,rotation,comparison,cancel,generate,rotate,reflect,normalize,canonical,equivalent,key,connected,bestAlignment};
+ return {init:x=>api=x,rotation,comparison,cancel,generate,rotate,reflect,normalize,canonical,equivalent,key,connected,bestAlignment,labMatch,labDifference,labSample,labShape};
 })();
