@@ -38,6 +38,17 @@ const NovaSpatial=(()=>{
   return shapes.map(validNet).filter(Boolean)
  }
  const NETS=allNets();
+ // Reference net: orange above red, green left, blue then gray right, purple below.
+ const CLASSIC_CELLS=[{x:1,y:0},{x:0,y:1},{x:1,y:1},{x:2,y:1},{x:3,y:1},{x:1,y:2}];
+ const CLASSIC_INDEX=NETS.findIndex(n=>netKey(n.cells)===netKey(CLASSIC_CELLS));
+ const CLASSIC_COLORS=['#ffb648','#42c95b','#ed4149','#396cda','#92969f','#b34ac1'];
+ const COLOR_NAMES={'#4088d4':'Mavi','#67bd8d':'Yeşil','#eab544':'Sarı','#ea8a9c':'Pembe','#9b82d4':'Mor','#ee965e':'Turuncu','#ffb648':'Turuncu','#42c95b':'Yeşil','#ed4149':'Kırmızı','#396cda':'Mavi','#92969f':'Gri','#b34ac1':'Mor'};
+ const colorName=c=>COLOR_NAMES[c]||c;
+ const paletteFor=n=>netKey(n.cells)===netKey(CLASSIC_CELLS)?CLASSIC_COLORS.slice():colors.slice();
+ const neighborFaces=(net,i)=>Array.from({length:6},(_,j)=>j).filter(j=>j!==i&&j!==opposites(net)[i]);
+ // Affine oblique view of the flat net; exact common edges preserved.
+ const isoNetPoint=(x,y)=>[x*44+y*25,-x*13+y*17];
+ function isoNetCorners(x,y){return [[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(([u,v])=>isoNetPoint(u,v))}
  function opposites(net){let f=foldFrames(net);return f.map(a=>f.findIndex(b=>dot(a.n,b.n)<-.999999))}
  function standardLabels(net){let opp=opposites(net),r=Array(6).fill(0),n=1;for(let i=0;i<6;i++)if(!r[i]){r[i]=n;r[opp[i]]=7-n;n++}return r}
  function node(tag,parent,attrs={}){let e=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(parent)parent.append(e);return e}
@@ -63,38 +74,57 @@ const NovaSpatial=(()=>{
    let local=(x,y)=>map(add(v.c,add(mul(v.u,x),mul(v.v,y))));
    if(mark==='pips'){for(let [x,y] of PIPS[labels[i]]||PIPS[1])polygon(g,Array.from({length:16},(_,j)=>local(x+Math.cos(j*Math.PI/8)*.075,y+Math.sin(j*Math.PI/8)*.075)),{fill:'#fff',stroke:'#34435a','stroke-width':.35})}
    else if(mark==='symbols'){let shapes=['○','△','□','◇','✚','★'];let p=local(0,0),u=local(1,0),w=local(0,1);node('text',g,{transform:'matrix('+[u[0]-p[0],u[1]-p[1],w[0]-p[0],w[1]-p[1],p[0],p[1]].join(' ')+')',x:0,y:.14,'text-anchor':'middle','font-size':.43,fill:'#fff','font-weight':'800'}).textContent=shapes[labels[i]-1]}
-   else{let p=local(0,0),u=local(1,0),w=local(0,1);node('text',g,{transform:'matrix('+[u[0]-p[0],u[1]-p[1],w[0]-p[0],w[1]-p[1],p[0],p[1]].join(' ')+')',x:0,y:.14,'text-anchor':'middle','font-size':.43,fill:'#fff','font-weight':'800'}).textContent=labels[i]}
+   else if(mark==='number'){let p=local(0,0),u=local(1,0),w=local(0,1);node('text',g,{transform:'matrix('+[u[0]-p[0],u[1]-p[1],w[0]-p[0],w[1]-p[1],p[0],p[1]].join(' ')+')',x:0,y:.14,'text-anchor':'middle','font-size':.43,fill:'#fff','font-weight':'800'}).textContent=labels[i]}
   }
  }
  function cubeNet(){
-  let net=NETS[0],netIndex=0,angles=Array(6).fill(0),sign=1,cam={yaw:-32,pitch:-24},labels=standardLabels(net),palette=colors.slice(),selected=net.tree.find(x=>x.parent>=0).i,mark='pips',mode='sim',custom=[],quiz=null;
+  let net=NETS[0],netIndex=0,angles=Array(6).fill(0),sign=1,cam={yaw:-32,pitch:-24},labels=standardLabels(net),palette=paletteFor(net),selected=net.tree.find(x=>x.parent>=0).i,mark='pips',mode='sim',custom=[],quiz=null,netView='flat',practiceKind='opposite';
   let root=screen('Küp ve Zar Açınımı Atölyesi','sp-net');let tabs=h('nav',root,'','ws-segment lab-tabs');
-  let tabButtons=[];for(let [k,t] of [['sim','Simülatör'],['guide','Rehberli öğrenme'],['practice','Alıştırmalar']])tabButtons.push([k,b(tabs,t,()=>{mode=k;if(k==='practice'){labels=standardLabels(net);mark='pips';quiz=null}cancel();render()})]);
+  let tabButtons=[];for(let [k,t] of [['sim','Simülatör'],['guide','Rehberli öğrenme'],['practice','Alıştırmalar']])tabButtons.push([k,b(tabs,t,()=>{mode=k;if(k==='practice'){labels=standardLabels(net);if(mark!=='colors')mark='pips';quiz=null}cancel();render()})]);
   let body=h('section',root,'','sp-body');
-  function reset(n){net=n;angles=Array(6).fill(0);labels=standardLabels(net);palette=colors.slice();selected=net.tree.find(x=>x.parent>=0).i;cam.yaw=-32;cam.pitch=-24;quiz=null}
+  function reset(n){net=n;angles=Array(6).fill(0);labels=standardLabels(net);palette=paletteFor(net);selected=net.tree.find(x=>x.parent>=0).i;cam.yaw=-32;cam.pitch=-24;quiz=null}
   function render(){
-   tabButtons.forEach(([k,e])=>active(e,k===mode));body.replaceChildren();h('p',body,mode==='sim'?'Zarı aç, katla ve parmağınla döndür. Her yüzü ayrı ayrı incele.':mode==='guide'?'Zarda komşu ve karşılıklı yüzleri keşfet. Standart zarda karşılıklı sayıların toplamı 7’dir. Özel işaretler değiştirilebilir.':'Önce açınımı incele, sonra karşılıklı yüzü tahmin et.','ws-lead');
-   let tools=h('div',body,'','ws-toolbar');select(tools,NETS.map((n,i)=>[String(i),'Açınım '+(i+1)]).concat([['custom','Kendi açınımım']]),netIndex,v=>{cancel();if(v==='custom'){netIndex='custom';custom=custom.length?custom:net.cells.map(p=>({...p}));render()}else{netIndex=Number(v);reset(NETS[netIndex]);render()}},'Küp açınımı');
-   select(tools,[['pips','Zar noktaları'],['number','Sayılar'],['symbols','Semboller']],mark,v=>{mark=v;draw()},'Yüzey işaretleri');
+   cancel();
+   if(mode==='practice'){if(!quiz)quiz={i:Math.floor(Math.random()*6),done:false,picks:[],feedback:''};selected=quiz.i}
+   if(mark==='colors'&&new Set(palette.map(colorName)).size!==6)palette=paletteFor(net);
+   tabButtons.forEach(([k,e])=>active(e,k===mode));body.replaceChildren();h('p',body,mode==='sim'?'Zarı aç, katla ve parmağınla döndür. Her yüzü ayrı ayrı incele.':mode==='guide'?(mark==='colors'?'Renkli küpte komşu ve karşılıklı yüzleri keşfet.':'Zarda komşu ve karşılıklı yüzleri keşfet. Standart zarda karşılıklı sayıların toplamı 7’dir.'):'Önce açınımı incele, sonra karşılıklı yüzü tahmin et.','ws-lead');
+   let tools=h('div',body,'','ws-toolbar');select(tools,NETS.map((n,i)=>[String(i),'Açınım '+(i+1)+(i===CLASSIC_INDEX?' · Klasik çapraz':'')]).concat([['custom','Kendi açınımım']]),netIndex,v=>{cancel();if(v==='custom'){netIndex='custom';custom=custom.length?custom:net.cells.map(p=>({...p}));render()}else{netIndex=Number(v);reset(NETS[netIndex]);render()}},'Küp açınımı');
+   select(tools,[['pips','Zar noktaları'],['number','Sayılar'],['symbols','Semboller'],['colors','Yalnızca renkler']],mark,v=>{mark=v;quiz=null;render()},'Yüzey işaretleri');
+   b(tools,'Renkli klasik açınım',()=>{netIndex=CLASSIC_INDEX;mark='colors';netView='iso';reset(NETS[CLASSIC_INDEX]);render()},'ws-primary');
+   const faceName=i=>mark==='colors'?colorName(palette[i]):mark==='symbols'?['○','△','□','◇','✚','★'][labels[i]-1]:String(labels[i]);
+   const faceText=i=>mark==='colors'?'':mark==='symbols'?['○','△','□','◇','✚','★'][labels[i]-1]:String(labels[i]);
    if(netIndex==='custom'){
     let panel=h('section',body,'','sp-custom'),grid=h('div',panel,'','sp-grid sp-grid-six'),notice=h('p',panel,validNet(custom)&&netKey(custom)===netKey(net.cells)?'Geçerli küp açınımı. Kareleri değiştirip yeniden doğrulayabilirsin.':'6 kare seç ve doğrula. Önizlemede son geçerli açınım gösterilir.','ws-note');
     for(let y=0;y<6;y++)for(let x=0;x<6;x++){let e=b(grid,'',()=>{let idx=custom.findIndex(p=>p.x===x&&p.y===y);if(idx>=0)custom.splice(idx,1);else if(custom.length<6)custom.push({x,y});else{notice.textContent='Önce bir kareyi kaldır.';return}active(e,custom.some(p=>p.x===x&&p.y===y));notice.textContent=custom.length+' / 6 kare · Doğrulamayı unutma.'},'ws-cell');active(e,custom.some(p=>p.x===x&&p.y===y));e.setAttribute('aria-label',(y+1)+'. satır '+(x+1)+'. sütun')}
     b(panel,'Açınımı doğrula',()=>{let v=validNet(custom);if(!v){notice.textContent='Bu şekil küpe kapanmıyor. Kareler üst üste gelir veya bağlantı hatalıdır.';return}reset(v);notice.textContent='Geçerli küp açınımı!';render()},'ws-primary')
    }
    let layout=h('div',body,'','sp-two'),left=h('article',layout,'','sp-panel'),right=h('article',layout,'','sp-panel');
-   h('h2',left,'Açınım · Yüz seç');let grid=h('div',left,'','sp-grid sp-net-grid');let maxx=Math.max(...net.cells.map(p=>p.x))+1,maxy=Math.max(...net.cells.map(p=>p.y))+1;grid.style.gridTemplateColumns='repeat('+maxx+',minmax(0,1fr))';
-   for(let y=0;y<maxy;y++)for(let x=0;x<maxx;x++){let i=net.cells.findIndex(p=>p.x===x&&p.y===y);if(i<0){h('span',grid);continue}let e=b(grid, String(labels[i]),()=>{selected=i;render()},'sp-face');e.style.backgroundColor=palette[i];active(e,i===selected);e.setAttribute('aria-label','Yüz '+labels[i]+(i===net.root?' sabit yüz':''))}
-   let desc=h('p',left,selected===net.root?'Sabit yüz seçili. Katlamak için başka bir yüz seç.':'Seçili yüz: '+labels[selected], 'ws-note');
-   if(mode==='sim'){
-    let row=h('div',left,'','ws-segment');colors.forEach(c=>{let e=b(row,'',()=>{palette[selected]=c;render()},'ws-swatch');e.style.backgroundColor=c;e.setAttribute('aria-label','Yüz rengi '+c)});
-    select(left,[1,2,3,4,5,6].map(n=>[String(n),'İşaret '+n]),String(labels[selected]),v=>{let i=labels.indexOf(+v);[labels[i],labels[selected]]=[labels[selected],labels[i]];render()},'Seçili yüz işareti');
+   h('h2',left,'Açınım · Yüz seç');
+   let vrow=h('div',left,'','ws-segment');
+   for(let [k,t] of [['flat','Düz görünüm'],['iso','İzometrik görünüm']]){let e=b(vrow,t,()=>{netView=k;render()});active(e,netView===k)}
+   if(netView==='flat'){
+    let grid=h('div',left,'','sp-grid sp-net-grid'),maxx=Math.max(...net.cells.map(p=>p.x))+1,maxy=Math.max(...net.cells.map(p=>p.y))+1;grid.style.gridTemplateColumns='repeat('+maxx+',minmax(0,1fr))';
+    for(let y=0;y<maxy;y++)for(let x=0;x<maxx;x++){let i=net.cells.findIndex(p=>p.x===x&&p.y===y);if(i<0){h('span',grid);continue}let e=b(grid,faceText(i),()=>{if(mode!=='practice'){selected=i;render()}},'sp-face');e.style.backgroundColor=palette[i];active(e,i===selected);e.setAttribute('aria-label',faceName(i)+' yüz'+(i===net.root?' (sabit)':''));if(mode==='practice')e.disabled=true}
+   }else{
+    let pts=net.cells.flatMap(p=>isoNetCorners(p.x,p.y)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-7,y0=Math.min(...ys)-7,w=Math.max(...xs)-x0+7,hh=Math.max(...ys)-y0+7;
+    let wrap=h('div',left,'','sp-iso-stage'),netSvg=svg(wrap,'İzometrik küp açınımı',x0+' '+y0+' '+w+' '+hh);
+    net.cells.forEach((p,i)=>{let g=node('g',netSvg,{role:'button',tabindex:mode==='practice'?-1:0,'aria-label':faceName(i)+' yüz'+(i===net.root?' (sabit)':''),'aria-pressed':String(i===selected)});polygon(g,isoNetCorners(p.x,p.y),{fill:palette[i],stroke:i===selected?'#143f65':'#566a7e','stroke-width':i===selected?3:1.25,'stroke-linejoin':'round'});if(mark!=='colors'){let [x,y]=isoNetPoint(p.x+.5,p.y+.5);node('text',g,{x,y:y+4,'text-anchor':'middle','font-size':13,'font-weight':800,fill:'white','pointer-events':'none'}).textContent=faceText(i)}let choose=()=>{if(mode!=='practice'){selected=i;render()}};g.onclick=choose;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}}});
    }
-   if(mode==='guide')h('p',left,'Karşı yüz: '+labels[opposites(net)[selected]]+' · Diğer 4 yüz komşudur.','sp-info');
+   let desc=h('p',left,selected===net.root?'Sabit yüz: '+faceName(selected)+'. Katlamak için başka bir yüz seç.':'Seçili yüz: '+faceName(selected), 'ws-note');
+   if(mode==='sim'){
+    let row=h('div',left,'','ws-segment');
+    let choices=mark==='colors'?Array.from(new Set([...paletteFor(net),...palette])):colors;
+    choices.forEach(c=>{let e=b(row,'',()=>{let old=palette[selected],other=mark==='colors'?palette.findIndex(v=>colorName(v)===colorName(c)):palette.indexOf(c);if(other>=0&&other!==selected)palette[other]=old;palette[selected]=c;render()},'ws-swatch');e.style.backgroundColor=c;e.setAttribute('aria-label','Yüz rengi '+colorName(c));active(e,palette[selected]===c)});
+    if(mark!=='colors')select(left,[1,2,3,4,5,6].map(n=>[String(n),'İşaret '+n]),String(labels[selected]),v=>{let i=labels.indexOf(+v);[labels[i],labels[selected]]=[labels[selected],labels[i]];render()},'Seçili yüz işareti');
+   }
+   if(mode==='guide'){h('p',left,'Karşı yüz: '+faceName(opposites(net)[selected])+' · Komşu yüzler: '+neighborFaces(net,selected).map(faceName).join(', ')+'.','sp-info')}
    h('h2',right,'Üç boyutlu zar');let canvas=h('div',right,'','sp-canvas'),s=svg(canvas,'Üç boyutlu katlanabilir zar');
    let fold=range(right,'Tüm yüzlerin katlanması (%)',0,100,Math.round(angles.reduce((a,v,i)=>a+(i===net.root?0:v),0)/5*100),v=>{cancel();angles=angles.map((_,i)=>i===net.root?0:v/100);one.set(Math.round(angles[selected]*100));draw()});
-   let one=range(right,'Seçili yüzün katlanması (%)',0,100,Math.round(angles[selected]*100),v=>{cancel();angles[selected]=v/100;fold.set(Math.round(angles.reduce((a,v,i)=>a+(i===net.root?0:v),0)/5*100));draw()});one.e.disabled=selected===net.root;
+   let one=range(right,'Seçili yüzün katlanması (%)',0,100,Math.round(angles[selected]*100),v=>{if(selected===net.root)return;cancel();angles[selected]=v/100;fold.set(Math.round(angles.reduce((a,v,i)=>a+(i===net.root?0:v),0)/5*100));draw()});one.e.disabled=selected===net.root;
    let row=h('div',right,'','ws-segment');
    function foldTo(target){let from=angles.slice();anim(0,1,1100,v=>{angles=from.map((a,i)=>i===net.root?0:a+(target-a)*v);fold.set(Math.round(angles.reduce((a,v,i)=>a+(i===net.root?0:v),0)/5*100));one.set(Math.round(angles[selected]*100));draw()})}
+   function foldOne(target){if(selected===net.root)return;let idx=selected,from=angles[idx];anim(from,target,600,v=>{angles[idx]=v;one.set(Math.round(v*100));fold.set(Math.round(angles.reduce((a,a2,i)=>a+(i===net.root?0:a2),0)/5*100));draw()})}
+   let individual=h('div',right,'','ws-segment');let openOne=b(individual,'Seçili yüzü aç',()=>foldOne(0)),closeOne=b(individual,'Seçili yüzü katla',()=>foldOne(1));openOne.disabled=closeOne.disabled=selected===net.root;
    b(row,'Tam aç',()=>foldTo(0));b(row,'Yarı katla',()=>foldTo(.5));b(row,'Kapat',()=>foldTo(1),'ws-primary');
    b(row,'İçe / dışa: '+(sign===1?'İçe':'Dışa'),()=>{cancel();sign=-sign;render()});b(row,'Görünümü sıfırla',()=>{cam.yaw=-32;cam.pitch=-24;draw()});
    let view=h('div',right,'','ws-segment');for(let [t,y,p] of [['Ön',0,0],['3B',-32,-24],['Sağ',-90,0],['Sol',90,0],['Arka',180,0],['Üst',0,-90],['Alt',0,90]])b(view,t,()=>{cam.yaw=y;cam.pitch=p;draw()});
@@ -102,10 +132,17 @@ const NovaSpatial=(()=>{
    function draw(){cubeDrawing(s,net,angles,sign,cam,labels,palette,mark,selected);status.textContent=angles.every((a,i)=>i===net.root||a>.999)?'Küp kapandı. Parmağınla döndürerek yüzleri incele.':'Yüzleri katla veya parmağınla modeli döndür.'}
    dragCamera(s,cam,draw);
    if(mode==='practice'){
-    if(!quiz)quiz={i:Math.floor(Math.random()*6),done:false};
-    let q=h('section',body,'','sp-panel');h('h2',q,labels[quiz.i]+' numaralı yüzün karşısı hangisi?');let opts=h('div',q,'','ws-segment'),feedback=h('p',q,'','sp-info');let answer=labels[opposites(net)[quiz.i]];
-    for(let n of [1,2,3,4,5,6].filter(n=>n!==labels[quiz.i])){let choice=b(opts,String(n),()=>{quiz.done=true;feedback.textContent=n===answer?'Doğru! '+answer+' karşı yüz.':'Karşı yüz '+answer+'. Katlayıp inceleyebilirsin.';for(let b of opts.children)b.disabled=true;selected=quiz.i;foldTo(1)});choice.disabled=quiz.done}if(quiz.done)feedback.textContent='Karşı yüz '+answer+'.';
-    b(q,'Yeni alıştırma',()=>{labels=standardLabels(net);quiz={i:(quiz.i+1+Math.floor(Math.random()*5))%6,done:false};angles=Array(6).fill(0);render()})
+    let q=h('section',body,'','sp-panel'),modes=h('div',q,'','ws-segment');
+    for(let [k,t] of [['opposite','Karşı yüz'],['neighbors','Komşu yüzler']]){let e=b(modes,t,()=>{practiceKind=k;quiz={i:quiz.i,done:false,picks:[],feedback:''};angles=Array(6).fill(0);render()});active(e,practiceKind===k)}
+    let isOpp=practiceKind==='opposite',ask=quiz.i,answers=isOpp?[opposites(net)[ask]]:neighborFaces(net,ask);
+    h('h2',q,mark==='pips'&&isOpp?labels[ask]+' numaralı yüzün karşısı hangisi?':faceName(ask)+' yüzün '+(isOpp?'karşısı hangisi?':'dört komşusu hangileri?'));
+    let opts=h('div',q,'','ws-segment'),feedback=h('p',q,quiz.feedback,'sp-info');
+    function check(){if(quiz.done)return;quiz.done=true;let ok=quiz.picks.length===answers.length&&quiz.picks.every(i=>answers.includes(i));quiz.feedback=(ok?'Doğru! ':'Tekrar inceleyelim. ')+(isOpp?'Karşı yüz: ':'Komşu yüzler: ')+answers.map(faceName).join(', ')+'.';feedback.textContent=quiz.feedback;for(let [i,e] of buttons){e.disabled=true;if(answers.includes(i))e.classList.add('ws-right');else if(quiz.picks.includes(i))e.classList.add('ws-wrong')}if(checkBtn)checkBtn.disabled=true;foldTo(1)}
+    let order=Array.from({length:6},(_,i)=>i).filter(i=>i!==ask);if(mark!=='colors')order.sort((a,b)=>labels[a]-labels[b]);
+    let checkBtn=null,buttons=[];
+    for(let i of order){let choice=b(opts,faceName(i),()=>{if(quiz.done)return;if(isOpp){quiz.picks=[i];check()}else{let p=quiz.picks.indexOf(i);if(p>=0)quiz.picks.splice(p,1);else if(quiz.picks.length<4)quiz.picks.push(i);active(choice,quiz.picks.includes(i));checkBtn.disabled=quiz.picks.length!==4}},'ws-btn sp-answer');if(mark==='colors'){choice.style.borderLeft='6px solid '+palette[i]}active(choice,quiz.picks.includes(i));choice.disabled=quiz.done;if(quiz.done&&answers.includes(i))choice.classList.add('ws-right');else if(quiz.done&&quiz.picks.includes(i))choice.classList.add('ws-wrong');buttons.push([i,choice])}
+    if(!isOpp){checkBtn=b(q,'Komşuları kontrol et',check,'ws-primary');checkBtn.disabled=quiz.done||quiz.picks.length!==4}
+    b(q,'Yeni alıştırma',()=>{quiz={i:(quiz.i+1+Math.floor(Math.random()*5))%6,done:false,picks:[],feedback:''};angles=Array(6).fill(0);render()})
    }
    draw()
   }render()
@@ -213,5 +250,5 @@ const NovaSpatial=(()=>{
   function undoFold(){if(busy||!stack.length)return;remember();let item=stack.pop();busy=true;draw();anim(1,0,650,t=>paintPanel(s,item.previous,false,{...item.spec,t}),()=>{layers=item.previous;busy=false;draw()})}
   draw()
  }
- return {init:x=>api=x,cancel,cubeNet,structures,paper,NETS,validNet,foldFrames,opposites,standardLabels,corners,orthographic,exposedFaces,cubeCount,paperStart,paperBounds,foldPaper,paperStacks,cutPaper,freeKey};
+ return {init:x=>api=x,cancel,cubeNet,structures,paper,NETS,validNet,foldFrames,opposites,standardLabels,corners,orthographic,exposedFaces,cubeCount,paperStart,paperBounds,foldPaper,paperStacks,cutPaper,freeKey,CLASSIC_INDEX,CLASSIC_COLORS,CLASSIC_CELLS,isoNetCorners,neighborFaces,paletteFor,colorName};
 })();

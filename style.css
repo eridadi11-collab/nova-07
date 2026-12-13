@@ -520,3 +520,21 @@ main.workshop-screen:not(.quiz){width:min(1160px,calc(100% - 24px));max-width:11
 .at-screen .at-answer.ws-wrong{background:#ffe2e4;color:#a62c34;border:2px solid #bc3b44;opacity:1}
 .at-lines .ws-segment{justify-content:center}
 @media(orientation:landscape) and (max-height:600px){.at-line-stage svg{max-height:250px}.at-hidden-stage svg{max-height:245px}.at-memory-grid{max-width:180px}.at-memory-panel{min-height:200px}.at-screen .at-seq-cell{width:44px;font-size:30px}.at-screen .at-symbol{font-size:23px;min-width:40px}}
+
+/* v2.0: reference color cube, accessible navigation and resilient tablet sizing */
+.sp-iso-stage{width:min(100%,340px);background:#fff;border:1px solid #d4e2ed;border-radius:12px;padding:6px}
+.sp-iso-stage svg{display:block;width:100%;height:auto;max-height:260px;touch-action:manipulation;user-select:none}
+.sp-iso-stage svg [role=button]{cursor:pointer}
+.sp-iso-stage svg [role=button]:focus-visible polygon{stroke:#163a62;stroke-width:4}
+.sp-net .sp-face:disabled{opacity:1;cursor:default}
+.sp-net .sp-answer{min-width:65px}
+.sp-net .sp-answer.ws-right{background:#dff5e7;border:2px solid #2d8b54;color:#17633b;opacity:1}
+.sp-net .sp-answer.ws-wrong{background:#ffe4e6;border:2px solid #b43b45;color:#a52b36;opacity:1}
+.quiz .art,.quiz .picture,.quiz .option{min-width:0;min-height:0}
+.quiz .art svg,.quiz .picture svg{object-fit:contain;max-width:100%;max-height:100%}
+.quiz .answer-text{max-width:100%;word-break:normal;overflow-wrap:anywhere}
+.quiz .quiz-clock-tools{max-width:100%}
+.workshop-screen button:focus-visible,.workshop-screen select:focus-visible,.workshop-screen input:focus-visible{outline:3px solid #1f6588;outline-offset:2px}
+@media(max-width:400px){.header-actions{gap:3px}#discoveryNav{font-size:10px;padding:3px 5px}#homeNav{font-size:10px;padding:4px 5px}.brand-name{font-size:14px}.quiz .quiz-clock-tools{gap:3px}.quiz button.quiz-untimed{max-width:100px;font-size:10.5px}}
+@media(orientation:landscape) and (max-height:600px){.sp-iso-stage svg{max-height:180px}.sp-net .sp-panel .ws-segment{gap:4px}.sp-net .sp-panel h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

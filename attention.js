@@ -68,7 +68,7 @@ const NovaAttention=(()=>{
   return {n,steps:swaps.length,paths,swaps,start,end:paths[start].at(-1)}
  }
  function lines(){
-  let level=0,p=linePuzzle(level),start=p.start,answer=null,reveal=false,trace=[],drag=null;
+  let level=0,p=linePuzzle(level),start=p.start,answer=null,reveal=false,trace=[],drag=null,tracePath=null;
   let root=screen('Çizgi Takibi ve Görsel Dikkat','at-lines','Bir başlangıç seç. Çizginin geçtiği yolu gözünle veya parmağınla izle; ulaştığın harfi işaretle.');
   let mark=levels(root,()=>level,l=>{level=l;newRound()});let startRow=h('div',root,'','ws-segment'),stage=h('div',root,'','at-line-stage'),s=svg(stage,'Çizgi takip tahtası','0 0 360 220'),answers=h('div',root,'','ws-segment'),actions=h('div',root,'','ws-segment'),info=note(root);
   b(actions,'Yolu göster',()=>{reveal=true;draw()});b(actions,'İzi temizle',()=>{trace=[];draw()});b(actions,'Yeni çizgiler',newRound,'ws-primary');
@@ -81,15 +81,16 @@ const NovaAttention=(()=>{
    for(let j=0;j<p.steps;j++){let ps=p.paths.map((path,i)=>({i,a:coords(j,path[j]),c:coords(j+1,path[j+1]),lane:path[j]}));let top=ps.find(x=>x.lane===p.swaps[j]);let order=ps.filter(x=>x!==top).concat(top);
     for(let seg of order){let d='M'+seg.a.join(' ')+' L'+seg.c.join(' ');if(seg===top)sn('path',s,{d,stroke:'#fbfdff','stroke-width':6.5,fill:'none','stroke-linecap':'round'});sn('path',s,{d,stroke:'#526b84','stroke-width':2.5,fill:'none','stroke-linecap':'round'})}
    }
-   if(trace.length>1)sn('polyline',s,{points:trace.map(x=>x.join(',')).join(' '),fill:'none',stroke:'#e8a938','stroke-width':3,'stroke-dasharray':'4 3','stroke-linecap':'round','pointer-events':'none'});
+   tracePath=sn('polyline',s,{points:trace.map(x=>x.join(',')).join(' '),fill:'none',stroke:'#e8a938','stroke-width':3,'stroke-dasharray':'4 3','stroke-linecap':'round','pointer-events':'none'});
    if(reveal){let pts=p.paths[start].map((lane,j)=>coords(j,lane).join(',')).join(' ');sn('polyline',s,{points:pts,fill:'none',stroke:'#168b64','stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round'})}
    for(let i=0;i<p.n;i++){let [,y]=coords(0,i);sn('circle',s,{cx:12,cy:y,r:10,fill:i===start?'#147c91':'#e4eef6',stroke:'#7893a8'});sn('text',s,{x:12,y:y+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:i===start?'white':'#35546f'}).textContent=String(i+1);let correct=reveal&&i===p.paths[start].at(-1);sn('circle',s,{cx:348,cy:y,r:10,fill:correct?'#168b64':'#e4eef6',stroke:'#7893a8'});sn('text',s,{x:348,y:y+4,'text-anchor':'middle','font-size':11,'font-weight':700,fill:correct?'white':'#35546f'}).textContent='ABCDE'[i];
     let e=b(answers,'ABCDE'[i],()=>{answer=i;reveal=true;draw()},'ws-btn at-answer');e.disabled=reveal;if(reveal&&i===p.paths[start].at(-1))e.classList.add('ws-right');else if(answer===i)e.classList.add('ws-wrong')}
    info.textContent=answer!==null?(answer===p.paths[start].at(-1)?'Harika! Doğru çıkışı buldun.':'Bu kez doğru çıkış '+ 'ABCDE'[p.paths[start].at(-1)]+'. Yeşil çizgiyi takip et.'):reveal?'Yeşil çizgi doğru yolu gösteriyor.':'Başlangıç '+(start+1)+' hangi harfe ulaşıyor?'
   }
   function point(e){let m=s.getScreenCTM?.();if(m&&s.createSVGPoint){let q=s.createSVGPoint();q.x=e.clientX;q.y=e.clientY;let a=q.matrixTransform(m.inverse());return [a.x,a.y]}let r=s.getBoundingClientRect?.();return r&&r.width&&r.height?[(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*220/r.height]:[e.clientX,e.clientY]}
-  s.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;drag=e.pointerId;trace=[point(e)];s.setPointerCapture?.(drag);e.preventDefault?.();draw()};
-  s.onpointermove=e=>{if(drag!==e.pointerId)return;let v=point(e).map((x,i)=>Math.max(0,Math.min(i?220:360,x)));if(trace.length<1000&&Math.hypot(v[0]-trace.at(-1)[0],v[1]-trace.at(-1)[1])>2){trace.push(v);draw()}e.preventDefault?.()};
+  function paintTrace(){tracePath?.setAttribute('points',trace.map(x=>x.join(',')).join(' '))}
+  s.onpointerdown=e=>{if(e.button!==undefined&&e.button!==0)return;drag=e.pointerId;trace=[point(e)];s.setPointerCapture?.(drag);e.preventDefault?.();paintTrace()};
+  s.onpointermove=e=>{if(drag!==e.pointerId)return;let v=point(e).map((x,i)=>Math.max(0,Math.min(i?220:360,x)));if(trace.length<1000&&Math.hypot(v[0]-trace.at(-1)[0],v[1]-trace.at(-1)[1])>2){trace.push(v);paintTrace()}e.preventDefault?.()};
   s.onpointerup=s.onpointercancel=s.onlostpointercapture=e=>{if(drag===e.pointerId){drag=null;try{s.releasePointerCapture?.(e.pointerId)}catch{}}};draw()
  }
  // Hidden figures are exact unions of unit orthogonal/diagonal segments.
