@@ -1,5 +1,5 @@
 'use strict';
-const $=s=>document.querySelector(s), main=$('#main'), enc=new TextEncoder(), dec=new TextDecoder();let key=null,data=null,session=null;const STORE='nova07.v1', LETTERS='ABCDEF';const bytes=n=>crypto.getRandomValues(new Uint8Array(n));const b64=a=>{let parts=[];for(let i=0;i<a.length;i+=32768)parts.push(String.fromCharCode(...a.subarray(i,i+32768)));return btoa(parts.join(''))};const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let salt,timer;const el=(tag,t,parent=main)=>{let e=document.createElement(tag);if(t!=null)e.textContent=t;parent.append(e);return e};const btn=(t,f,p=main)=>{let e=el('button',t,p);e.onclick=f;return e};const clear=t=>{if(typeof NovaWorkshops!=='undefined')NovaWorkshops.cancel();clearInterval(timer);main.className="";main.replaceChildren();el('h1',t);let nav=$('#homeNav');if(nav)nav.hidden=!data||!key;let parent=$('#parentNav');if(parent)parent.hidden=true;window.scrollTo?.(0,0)};const input=(placeholder,type='text')=>{let e=el('input');e.placeholder=placeholder;e.type=type;e.setAttribute('aria-label',placeholder);return e};const msg=t=>el('p',t);async function derive(p,s){let k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}let deviceMode=false;
+const $=s=>document.querySelector(s), main=$('#main'), enc=new TextEncoder(), dec=new TextDecoder();let key=null,data=null,session=null;const STORE='nova07.v1', LETTERS='ABCDEF';const bytes=n=>crypto.getRandomValues(new Uint8Array(n));const b64=a=>{let parts=[];for(let i=0;i<a.length;i+=32768)parts.push(String.fromCharCode(...a.subarray(i,i+32768)));return btoa(parts.join(''))};const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));let salt,timer,discoveryActive=false;const el=(tag,t,parent=main)=>{let e=document.createElement(tag);if(t!=null)e.textContent=t;parent.append(e);return e};const btn=(t,f,p=main)=>{let e=el('button',t,p);e.onclick=f;return e};const clear=t=>{if(typeof NovaAttention!=='undefined')NovaAttention.cancel();if(typeof NovaWorkshops!=='undefined')NovaWorkshops.cancel();if(typeof NovaSpatial!=='undefined')NovaSpatial.cancel();clearInterval(timer);main.className="";main.replaceChildren();el('h1',t);let nav=$('#homeNav');if(nav)nav.hidden=!data||!key;let parent=$('#parentNav');if(parent)parent.hidden=true;let discover=$('#discoveryNav');if(discover)discover.hidden=!discoveryActive||!data||!key;window.scrollTo?.(0,0)};const input=(placeholder,type='text')=>{let e=el('input');e.placeholder=placeholder;e.type=type;e.setAttribute('aria-label',placeholder);return e};const msg=t=>el('p',t);async function derive(p,s){let k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}let deviceMode=false;
 const DEVICE_KEY='nova07.device-key';
 async function sealWith(k,sa,device=false,content=data){
  let iv=bytes(12),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(content))));
@@ -24,7 +24,7 @@ function migrationScreen(r){
  let b=btn('Geçişi tamamla',async()=>{if(Date.now()<loginUntil){status.textContent='Bir dakika bekleyin.';return}
  b.disabled=true;status.textContent='Kayıtlar taşınıyor…';try{await migrateLegacy(r,p.value);loginFailures=0;home()}catch(e){data=key=null;deviceMode=false;if(++loginFailures>=5){loginUntil=Date.now()+60000;loginFailures=0}status.textContent='Parola yanlış veya geçiş tamamlanamadı. Eski kayıtlar silinmedi.';b.disabled=false}});
 }
-async function login(){key=data=session=null;deviceMode=false;$('#lock').hidden=true;clear('Çalışma alanı açılıyor…');main.className='auth-screen';try{
+async function login(){discoveryActive=false;key=data=session=null;deviceMode=false;$('#lock').hidden=true;clear('Çalışma alanı açılıyor…');main.className='auth-screen';try{
  let raw=await readStore();
  if(!raw){await createDeviceVault({pinSalt:null,pinHash:null,packs:[],results:[]});home();return}
  let r=JSON.parse(raw);
@@ -211,16 +211,14 @@ async function resetProgress(mode){
  try{await save();if(mode==='profile'){oldDrafts.forEach(clearMarker);if(oldExamActive)clearExamMarker(oldExamActive)}}catch(e){data.profile=oldProfile;data.questionHistory=oldHistory;data.answerEvents=oldEvents;data.drafts=oldDrafts;data.practiceResults=oldPractices;data.examResults=oldExamResults;data.examActive=oldExamActive;if(oldTangram===undefined)delete data.tangram;else data.tangram=oldTangram;data.results=oldResults;data.packs=oldPacks;oldPacks.forEach((p,i)=>restoreCompletion(p,oldOverrides[i]));throw e}
 }
 function home(){
- initializeBadges();if(data.examActive){resumeExam();return}session=null;quizPause=quizVisibility=null;clear('Çalışma alanı');main.className='workspace';$('#homeNav').hidden=true;if(parentNav)parentNav.hidden=false;renderProfile(main,true);renderSezgiHome();
+ discoveryActive=false;initializeBadges();if(data.examActive){resumeExam();return}session=null;quizPause=quizVisibility=null;clear('Çalışma alanı');main.className='workspace';$('#homeNav').hidden=true;if(parentNav)parentNav.hidden=false;renderProfile(main,true);renderSezgiHome();
  let c=reviewCounts();
  let nav=el('div');nav.className='home-tiles';
  for(let [icon,title,desc,cl,action] of [
  ['📚','Çalışma Alanım',data.packs.filter(p=>!examOnly(p)).length+' soru paketi','tile-blue primary-tile',()=>document.getElementById('pack-browser').scrollIntoView({block:'start',behavior:'smooth'})],
  ['📝','Gerçek Sınav','Sınav koşullarında kendini dene','tile-exam primary-tile',examScreen],
  ...(typeof NovaTangram==='undefined'?[]:[['🧩','Beceri Atölyesi','Günlük tangram görevin','tile-purple',()=>NovaTangram.hub()]]),
- ...(typeof NovaWorkshops==='undefined'?[]:[
- ['🔄','Şekil Döndürme Atölyesi','Kendi şeklini çiz ve döndür','tile-cyan',()=>NovaWorkshops.rotation()],
- ['🔍','Benzeme–Benzememe Atölyesi','Farklı şekli keşfet','tile-green',()=>NovaWorkshops.comparison()]]),
+ ...(typeof NovaDiscovery==='undefined'?[]:[['🧭','Keşif ve Simülasyon Merkezi','11 etkileşimli atölye','tile-cyan',()=>discoveryHub()]]),
  ['🎯','Akıllı test','Sana özel çalışma','tile-purple',()=>practiceScreen()],
  ['📕','Yanlışlar defteri',(c.needed+c.developing)+' tekrar bekliyor','tile-orange',openMistakes],
  ['🧩','Benzer sorular','Farklı sorularla öğren','tile-cyan',()=>practiceScreen('similar')],
@@ -653,7 +651,9 @@ function question(){
  clear((s.mode==='normal'?'':'Tekrar · ')+(s.i+1)+' / '+s.refs.length);main.className='quiz';
  let title=main.querySelector('h1');let track=el('div',null,title);track.className='quiz-progress';track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',s.refs.length);track.setAttribute('aria-valuenow',s.i+(locked?1:0));let progress=el('span',null,track);progress.style.width=((s.i+(locked?1:0))/s.refs.length*100)+'%';
  function spent(){return Math.max(0,Math.min(s.timed?duration*1000:86400000,base+(running?Date.now()-opened:0)))}
- let clock=el('div',s.timed?Math.max(0,Math.ceil((duration*1000-spent())/1000))+' sn':'Süresiz');clock.className='clock';if(s.timed)clock.setAttribute('role','timer');
+ let clockTools=s.mode==='normal'?el('div',null,main):null;if(clockTools)clockTools.className='quiz-clock-tools';
+ let clock=el('div',s.timed?Math.max(0,Math.ceil((duration*1000-spent())/1000))+' sn':'Süresiz',clockTools||main);clock.className='clock';if(s.timed)clock.setAttribute('role','timer');
+ let timerToggle=clockTools&&s.timed?btn('Bu test için süreyi kaldır',removeTestTimer,clockTools):null;if(timerToggle){timerToggle.className='quiz-untimed';timerToggle.disabled=true;timerToggle.setAttribute('aria-label','Bu test için süreyi kaldır')}
  let prompt=msg(q.prompt);prompt.className='prompt';let picture=el('div');picture.className='picture';
  if(q.visual==null||q.visual===''||(Array.isArray(q.visual)&&!q.visual.length))main.classList.add('no-picture');else{picture.onclick=()=>{if(!zoom?.open)zoom=zoomVisual(q)};picture.setAttribute('title','Büyütmek için dokun');picture.setAttribute('role','button');picture.setAttribute('tabindex','0');picture.setAttribute('aria-label','Soru görselini büyüt');picture.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();picture.onclick()}};picture.classList.add('zoomable')}visual(q.visual,picture);
  let grid=el('div');grid.className='grid cols-'+q.options.length;
@@ -670,11 +670,21 @@ function question(){
  const zoomBtn=btn('Büyüt ⤢',()=>{if(!zoom?.open)zoom=zoomVisual(q)},controls);zoomBtn.className='zoom-button';
  const exit=btn('Kaydet ve çık',()=>pause(),controls);
  let studyPhase=null;
+ function syncTimeToggle(){if(!timerToggle)return;timerToggle.hidden=!s.timed||loading||!!q.memory&&studyPhase!==-1||locked&&s.i===s.refs.length-1;timerToggle.disabled=saving||!prepared||locked&&!saved}
+ async function removeTestTimer(){
+  if(s.mode!=='normal'||!s.timed||saving||loading||!prepared||locked&&!saved||q.memory&&studyPhase!==-1)return;
+  base=spent();running=false;clearInterval(timer);saving=true;lockNav(true);let thaw=freezeMain();syncTimeToggle();
+  try{
+   let d={...s.draft,timed:false,elapsed:Math.round(base)};await replaceDraft(d);s.draft=d;s.timed=false;s.elapsed=base;markElapsed(d,base);clock.textContent='Süresiz';clock.classList.remove('urgent');clock.removeAttribute?.('role');
+  }catch(e){feedback.textContent=(locked?feedbackText+' · ':'')+'Süre ayarı kaydedilemedi. Tekrar deneyebilirsin.'}
+  finally{thaw();saving=false;lockNav(false);syncTimeToggle();if(!locked){opened=Date.now();running=!document.hidden;startTimer()}}
+ }
  function updateMemory(){
   if(!q.memory)return;let frame=locked?-1:memoryFrameIndex(q,spent()),showing=frame>=0;if(studyPhase===frame)return;studyPhase=frame;
   prompt.textContent=showing?(q.memory.instruction||'Dikkatlice incele ve aklında tut.'):q.prompt;picture.replaceChildren();picture.onclick=null;picture.onkeydown=null;picture.classList.remove('zoomable');picture.removeAttribute?.('tabindex');picture.removeAttribute?.('role');
   if(showing){visual(memoryFrames(q)[frame].stimulus,picture);main.classList.add('memory-study');main.classList.remove('no-picture');grid.hidden=true;clock.hidden=true;zoomBtn.hidden=true;opts.forEach(b=>b.disabled=true)}
   else{visual(q.visual,picture);main.classList.remove('memory-study');main.classList.toggle('no-picture',q.visual==null||q.visual===''||Array.isArray(q.visual)&&!q.visual.length);grid.hidden=false;clock.hidden=false;zoomBtn.hidden=true;if(!locked)opts.forEach(b=>b.disabled=false)}
+  syncTimeToggle();
  }
  
  async function pause(){
@@ -695,7 +705,7 @@ function question(){
   feedback.textContent=feedbackText
  }
  async function persist(){
-  if(saving||saved)return;saving=true;next.disabled=exit.disabled=true;lockNav(true);feedback.textContent=feedbackText;
+  if(saving||saved)return;saving=true;next.disabled=exit.disabled=true;lockNav(true);syncTimeToggle();feedback.textContent=feedbackText;
   try{
    let pending={...s.draft,correct:s.correct+(outcome==='correct'?1:0),activeMs:s.activeMs+elapsed,elapsed,answered:{chosen,outcome,elapsed}};
    let r=await recordQuestionAnswer(ref,outcome,Math.max(0,elapsed-studyMs),s.id,Date.now(),pending,s.mode);s.draft=r.draft;s.answered=r.draft.answered;s.correct=r.draft.correct;s.activeMs=r.draft.activeMs;s.reviewEarned=r.draft.reviewEarned;saved=true;clearMarker(s.draft);
@@ -704,16 +714,16 @@ function question(){
    if(r.row.stage===2&&outcome==='correct')feedback.textContent+=' · Öğrenildi ✓';
    next.textContent=nextText
   }catch(e){feedback.textContent=feedbackText+' · Yanıt kaydedilemedi. Yeniden dene.';next.textContent='Kaydı tekrar dene'}
-  finally{saving=false;next.disabled=exit.disabled=false;lockNav(false)}
+  finally{saving=false;next.disabled=exit.disabled=false;lockNav(false);syncTimeToggle()}
  }
- function finish(i){if(locked||saving||loading||!prepared||q.memory&&spent()<studyMs)return;elapsed=Math.round(spent());base=elapsed;running=false;locked=true;clearInterval(timer);if(zoom?.open)zoom.close();paint(i);return persist()}
+ function finish(i){if(locked||saving||loading||!prepared||q.memory&&spent()<studyMs)return;elapsed=Math.round(spent());base=elapsed;running=false;locked=true;clearInterval(timer);if(zoom?.open)zoom.close();paint(i);syncTimeToggle();return persist()}
  function tick(){if(locked||saving||!running)return;updateMemory();let ms=spent();markElapsed(s.draft,ms);if(s.timed&&(!q.memory||studyPhase===-1)){let remaining=Math.max(0,Math.ceil((duration*1000-ms)/1000));clock.textContent=remaining+' sn';clock.classList.toggle('urgent',remaining<=5);if(!remaining)finish(-1)}}
  function startTimer(){clearInterval(timer);timer=setInterval(tick,200);tick()}
  quizVisibility=(force=false)=>{if(locked||saving||loading||!prepared)return;if(document.hidden||force){base=spent();running=false;markElapsed(s.draft,base)}else if(!running){opened=Date.now();running=true;tick()}};
- if(saved){updateMemory();elapsed=s.answered.elapsed;paint(s.answered.chosen);clock.textContent=s.timed?Math.max(0,Math.ceil((duration*1000-elapsed)/1000))+' sn':'Süresiz';next.disabled=false}
+ if(saved){updateMemory();elapsed=s.answered.elapsed;paint(s.answered.chosen);clock.textContent=s.timed?Math.max(0,Math.ceil((duration*1000-elapsed)/1000))+' sn':'Süresiz';next.disabled=false;syncTimeToggle()}
  else {
-  function prepare(){loading=true;prepared=false;running=false;prompt.textContent='Görseller hazırlanıyor…';picture.hidden=grid.hidden=clock.hidden=zoomBtn.hidden=true;exit.disabled=true;opts.forEach(b=>b.disabled=true);feedback.replaceChildren();feedback.textContent='';
-   readyQuestion(q,()=>{picture.hidden=false;prompt.textContent=q.prompt;grid.hidden=clock.hidden=false;zoomBtn.hidden=false;studyPhase=null;updateMemory();opts.forEach(b=>b.disabled=true)},()=>{loading=false;prepared=true;opened=Date.now();running=!document.hidden;exit.disabled=false;if(!q.memory||studyPhase===-1)opts.forEach(b=>b.disabled=false);startTimer();warmNext(s.refs[s.i+1]?.question)},()=>{loading=false;exit.disabled=false;feedback.textContent='Görsel hazırlanamadı.';btn('Tekrar dene',prepare,feedback);picture.hidden=grid.hidden=clock.hidden=zoomBtn.hidden=true},()=>session===s);
+  function prepare(){loading=true;prepared=false;running=false;syncTimeToggle();prompt.textContent='Görseller hazırlanıyor…';picture.hidden=grid.hidden=clock.hidden=zoomBtn.hidden=true;exit.disabled=true;opts.forEach(b=>b.disabled=true);feedback.replaceChildren();feedback.textContent='';
+   readyQuestion(q,()=>{picture.hidden=false;prompt.textContent=q.prompt;grid.hidden=clock.hidden=false;zoomBtn.hidden=false;studyPhase=null;updateMemory();opts.forEach(b=>b.disabled=true)},()=>{loading=false;prepared=true;opened=Date.now();running=!document.hidden;exit.disabled=false;if(!q.memory||studyPhase===-1)opts.forEach(b=>b.disabled=false);syncTimeToggle();startTimer();warmNext(s.refs[s.i+1]?.question)},()=>{loading=false;exit.disabled=false;syncTimeToggle();feedback.textContent='Görsel hazırlanamadı.';btn('Tekrar dene',prepare,feedback);picture.hidden=grid.hidden=clock.hidden=zoomBtn.hidden=true},()=>session===s);
   }prepare()
  }
 
@@ -731,7 +741,7 @@ function assertBackupState(x){
  if(x.questionHistory!==undefined&&(!Array.isArray(x.questionHistory)||x.questionHistory.some(r=>!r||typeof r.key!=='string'||typeof r.packId!=='string'||!Number.isInteger(r.index)||r.index<0||typeof r.title!=='string'||typeof r.category!=='string'||!Number.isInteger(r.attempts)||r.attempts<1||![r.correct,r.wrong,r.timeout,r.totalMs].every(nonnegative)||r.correct+r.wrong+r.timeout!==r.attempts||![0,1,2].includes(r.stage))))throw Error('Yedek soru geçmişi geçersiz.');
  if(x.answerEvents!==undefined&&(!Array.isArray(x.answerEvents)||x.answerEvents.some(e=>!e||typeof e.key!=='string'||typeof e.category!=='string'||!['normal','review','smart','similar','exam'].includes(e.mode)||!['correct','wrong','timeout'].includes(e.outcome)||!nonnegative(e.elapsed)||!nonnegative(e.date)||e.xpEarned!==undefined&&!nonnegative(e.xpEarned))))throw Error('Yedek analiz kayıtları geçersiz.');
  if(x.practiceResults!==undefined&&(!Array.isArray(x.practiceResults)||x.practiceResults.some(r=>!r||typeof r.sessionId!=='string'||!['review','smart','similar'].includes(r.mode)||typeof r.title!=='string'||!Number.isInteger(r.total)||r.total<=0||!Number.isInteger(r.correct)||r.correct<0||r.correct>r.total||!nonnegative(r.seconds)||!nonnegative(r.date))))throw Error('Yedek çalışma sonuçları geçersiz.');
- if(x.drafts!==undefined&&(!Array.isArray(x.drafts)||new Set(x.drafts.map(d=>d?.id)).size!==x.drafts.length||x.drafts.some(d=>!d||d.v!==1||typeof d.id!=='string'||!['normal','review','smart','similar'].includes(d.mode)||typeof d.title!=='string'||!Array.isArray(d.refs)||!d.refs.length||!Number.isInteger(d.i)||d.i<0||d.i>=d.refs.length||!nonnegative(d.correct)||d.correct>d.refs.length||!nonnegative(d.activeMs)||!nonnegative(d.elapsed)||!nonnegative(d.reviewEarned)||!Array.isArray(d.oldBadges)||d.refs.some(r=>!r||typeof r.key!=='string'||typeof r.packId!=='string'||!Number.isInteger(r.index)||r.index<0)||d.answered!=null&&(!Number.isInteger(d.answered.chosen)||d.answered.chosen< -1||d.answered.chosen>5||!nonnegative(d.answered.elapsed)))))throw Error('Yarım kalan çalışma kayıtları geçersiz.');
+ if(x.drafts!==undefined&&(!Array.isArray(x.drafts)||new Set(x.drafts.map(d=>d?.id)).size!==x.drafts.length||x.drafts.some(d=>!d||d.v!==1||typeof d.id!=='string'||!['normal','review','smart','similar'].includes(d.mode)||typeof d.title!=='string'||d.timed!==undefined&&typeof d.timed!=='boolean'||!Array.isArray(d.refs)||!d.refs.length||!Number.isInteger(d.i)||d.i<0||d.i>=d.refs.length||!nonnegative(d.correct)||d.correct>d.refs.length||!nonnegative(d.activeMs)||!nonnegative(d.elapsed)||!nonnegative(d.reviewEarned)||!Array.isArray(d.oldBadges)||d.refs.some(r=>!r||typeof r.key!=='string'||typeof r.packId!=='string'||!Number.isInteger(r.index)||r.index<0)||d.answered!=null&&(!Number.isInteger(d.answered.chosen)||d.answered.chosen< -1||d.answered.chosen>5||!nonnegative(d.answered.elapsed)))))throw Error('Yarım kalan çalışma kayıtları geçersiz.');
  let validRef=r=>r&&typeof r.key==='string'&&typeof r.packId==='string'&&Number.isInteger(r.index)&&r.index>=0;
  let validAnswer=a=>validRef(a)&&['correct','wrong','timeout'].includes(a.outcome)&&Number.isInteger(a.original)&&a.original>=-1&&a.original<=5&&nonnegative(a.elapsed)&&nonnegative(a.date);
  let validOrders=(orders,n)=>Array.isArray(orders)&&orders.length===n&&orders.every(o=>Array.isArray(o)&&[4,6].includes(o.length)&&new Set(o).size===o.length&&o.every(i=>Number.isInteger(i)&&i>=0&&i<o.length));
@@ -1168,5 +1178,10 @@ function sezgiParent(){
 
 if(typeof NovaTangram!=='undefined')NovaTangram.init({main,el,btn,clear,home,select:makeSelect,data:()=>data,save,day:()=>localDay(Date.now()),dateDay:localDay,lock:lockNav,profile:ensureProfile,error:showError,begin:(exit,visibility)=>{session={mode:'tangram'};quizPause=exit;quizVisibility=visibility},end:()=>{session=null;quizPause=quizVisibility=null}});
 if(typeof NovaWorkshops!=='undefined')NovaWorkshops.init({main,el,btn,clear,home});
+if(typeof NovaSpatial!=='undefined')NovaSpatial.init({main,el,btn,clear,home});
+function discoveryHub(){discoveryActive=false;NovaDiscovery.hub()}
+if(typeof NovaAttention!=='undefined')NovaAttention.init({main,el,btn,clear});
+if(typeof NovaDiscovery!=='undefined')NovaDiscovery.init({main,el,btn,clear,open:fn=>{discoveryActive=true;fn()}});
+const discoveryNav=$('#discoveryNav');if(discoveryNav)discoveryNav.onclick=()=>{if(data&&key&&!session&&!data.examActive)discoveryHub()};
 const updateButton=$('#update'), updateStatus=$('#updateStatus');
 if('serviceWorker' in navigator){let reg;const hadController=!!navigator.serviceWorker.controller;let changed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController){changed=true;updateStatus.textContent='Yeni sürüm hazır. Güncelle düğmesine dokunun.';}});navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{reg=r;return r.update()}).catch(()=>{updateStatus.textContent='Güncelleme kontrolü yapılamadı.'});updateButton.onclick=async()=>{if(!navigator.onLine){updateStatus.textContent='İnternet bağlantısı gerekli.';return}if(session){updateStatus.textContent='Önce çalışmanı kaydedip çık.';return;}try{if(reg)await reg.update();location.replace('./?refresh='+Date.now())}catch(e){updateStatus.textContent='Güncelleme başarısız: '+e.message}}}else updateButton.hidden=true;login();
