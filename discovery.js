@@ -166,7 +166,8 @@ const NovaDiscovery=(()=>{
    ['🧊','Üç Boyutlu Küp Yapıları','Küp inşa et, farklı yönlerden bak','tile-blue',()=>NovaSpatial.structures()],
    ['✂️','Kâğıt Katlama ve Kesme','Katla, kes, aç ve incele','tile-purple',()=>NovaSpatial.paper()]
   ]],['Sayısal mantık',[
-   ['⚖️','Terazi ve Denge','Ağırlıkları karşılaştır, dengele','tile-green',balance,false]
+   ['⚖️','Terazi ve Denge','Ağırlıkları karşılaştır, dengele','tile-green',balance,false],
+   ['▦','Sudoku Atölyesi','Şekil, renk ve sayılarla mantık','tile-purple',()=>NovaSudoku.open(),true]
   ]],['Bellek ve dikkat',[
    ['🧠','Görsel Hafıza Laboratuvarı','Renk, konum ve şekil dizisini hatırla','tile-purple',()=>NovaAttention.memory(),true],
    ['〰️','Çizgi Takibi ve Görsel Dikkat','Başlangıçtan doğru çıkışa ulaş','tile-cyan',()=>NovaAttention.lines(),true],

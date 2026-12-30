@@ -218,7 +218,7 @@ function home(){
  ['📚','Çalışma Alanım',data.packs.filter(p=>!examOnly(p)).length+' soru paketi','tile-blue primary-tile',()=>document.getElementById('pack-browser').scrollIntoView({block:'start',behavior:'smooth'})],
  ['📝','Gerçek Sınav','Sınav koşullarında kendini dene','tile-exam primary-tile',examScreen],
  ...(typeof NovaTangram==='undefined'?[]:[['🧩','Beceri Atölyesi','Günlük tangram görevin','tile-purple',()=>NovaTangram.hub()]]),
- ...(typeof NovaDiscovery==='undefined'?[]:[['🧭','Keşif ve Simülasyon Merkezi','11 etkileşimli atölye','tile-cyan',()=>discoveryHub()]]),
+ ...(typeof NovaDiscovery==='undefined'?[]:[['🧭','Keşif ve Simülasyon Merkezi','12 etkileşimli atölye','tile-cyan',()=>discoveryHub()]]),
  ['🎯','Akıllı test','Sana özel çalışma','tile-purple',()=>practiceScreen()],
  ['📕','Yanlışlar defteri',(c.needed+c.developing)+' tekrar bekliyor','tile-orange',openMistakes],
  ['🧩','Benzer sorular','Farklı sorularla öğren','tile-cyan',()=>practiceScreen('similar')],
@@ -1183,6 +1183,7 @@ if(typeof NovaWorkshops!=='undefined')NovaWorkshops.init({main,el,btn,clear,home
 if(typeof NovaSpatial!=='undefined')NovaSpatial.init({main,el,btn,clear,home});
 function discoveryHub(){discoveryActive=false;NovaDiscovery.hub()}
 if(typeof NovaAttention!=='undefined')NovaAttention.init({main,el,btn,clear});
+if(typeof NovaSudoku!=='undefined')NovaSudoku.init({main,el,btn,clear});
 if(typeof NovaDiscovery!=='undefined')NovaDiscovery.init({main,el,btn,clear,open:fn=>{discoveryActive=true;fn()}});
 const discoveryNav=$('#discoveryNav');if(discoveryNav)discoveryNav.onclick=()=>{if(data&&key&&!session&&!data.examActive)discoveryHub()};
 const updateButton=$('#update'), updateStatus=$('#updateStatus');
